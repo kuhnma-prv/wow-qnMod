@@ -16,6 +16,11 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 - **qnViewPort 0.1.11:** the Titan Panel page shows a red hint "Turned off in Titan" next to a bar that is
   placed on a monitor but not turned on in Titan (so it is not displayed).
 
+### Changed
+
+- **qnUnitFrames 0.4.1:** for hunters the range icon at the target and focus frame always shows Aimed Shot
+  in ranged range, instead of whichever shot came first in the spellbook.
+
 ### Fixed
 
 - **qnViewPort 0.1.12:** context menus (e.g. on a character name in the chat) near the edge of a monitor
