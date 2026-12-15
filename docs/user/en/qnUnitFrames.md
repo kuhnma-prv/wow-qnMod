@@ -80,6 +80,8 @@ How the range icon decides what to show (checked about five times per second):
 - **Otherwise:** the icon of your farthest harmful ranged spell from the spellbook that can be
   used right now appears, as soon as the unit is within its range. Missing mana, rage or energy
   does not hide it. Hunter's Mark does not count: its range is far beyond every attack.
+- **Hunters:** in ranged range the icon is always the one of Aimed Shot, whether you have learned
+  it or not; your shots still decide the range.
 - **Minimum range:** spells with a minimum range (hunter shots) do not count while the unit is
   outside melee range but within the duel distance (about 10 yards). As a hunter you then see no
   icon in the dead zone.

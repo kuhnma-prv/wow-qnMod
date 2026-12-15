@@ -6,6 +6,8 @@
 -- Spells with a minimum range (hunter shots) do not count while the unit is too close for them
 -- (within duel distance and not in melee range): then no icon appears, as nothing can attack.
 -- Spells that only mark (Hunter's Mark, far beyond any attack) never choose the icon.
+-- Classes with a fixed ranged icon (hunter: Aimed Shot) show it instead of the chosen action's
+-- icon, as many of their shots have the same range and the choice would look random.
 -- Optional distance text inside the icon: the actual distance in yards, only where the game
 -- reports it (UnitDistanceSquared, otherwise UnitPosition of player and unit); no estimate from
 -- the range checks. /qnuf distance prints what the game reports for the target.
@@ -28,6 +30,12 @@ local DUEL_DISTANCE = 3    -- CheckInteractDistance index: duel range (about 10 
 -- which covers every rank.
 local NOT_ATTACKS = { 1130, 14323, 14324, 14325 }   -- Hunter's Mark, ranks 1-4
 
+-- [class file] = spell whose icon stands for the ranged range; the range check itself still uses
+-- the farthest usable spell, the icon spell need not be known (Aimed Shot is a talent)
+local RANGED_ICON_SPELL = {
+	HUNTER = 19434,   -- Aimed Shot, rank 1
+}
+
 -- unit, Blizzard frame, prefix of the setting keys (Core.lua defaults)
 ns.RANGE_UNITS = {
 	{ unit = "target", frame = "TargetFrame", key = "rangeTarget" },
@@ -39,6 +47,7 @@ ns.rangeIcons = icons
 local ranged = {}      -- { { id, range, minRange }, ... } farthest first
 local melee = {}       -- spell IDs for the melee check, auto attack first
 local meleeIcon        -- texture of the auto attack
+local rangedIcon       -- fixed texture for the ranged range of the class, nil = icon of the spell
 local ticker
 
 ---------------------------------------------------------------------------
@@ -89,6 +98,8 @@ function ns.ScanRangeSpells()
 	end
 	table.insert(melee, 1, autoAttack or AUTO_ATTACK)
 	meleeIcon = C_Spell.GetSpellTexture(autoAttack or AUTO_ATTACK)
+	local iconSpell = RANGED_ICON_SPELL[lib.Plain(select(2, UnitClass("player")), "")]
+	rangedIcon = iconSpell and C_Spell.GetSpellTexture(iconSpell) or nil
 	-- farthest first; equal range: spell book order
 	for i, r in ipairs(ranged) do
 		r.order = i
@@ -162,7 +173,7 @@ function ns.RangeTexture(unit)
 			end
 			if r.minRange == 0 or not tooClose then
 				if InRange(r.id, unit) then
-					return C_Spell.GetSpellTexture(r.id)
+					return rangedIcon or C_Spell.GetSpellTexture(r.id)
 				end
 				return nil
 			end

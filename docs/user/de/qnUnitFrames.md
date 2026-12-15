@@ -87,6 +87,8 @@ So entscheidet das Reichweitensymbol, was es zeigt (Prüfung etwa fünfmal pro S
   dem Zauberbuch mit der größten Reichweite, sobald die Einheit in seiner Reichweite ist. Fehlendes
   Mana, Wut oder Energie blendet es nicht aus. Mal des Jägers zählt nicht: Seine Reichweite liegt
   weit über jedem Angriff.
+- **Jäger:** In Fernkampfreichweite zeigt das Symbol immer Gezielter Schuss, auch wenn du ihn
+  nicht erlernt hast; die Reichweite bestimmen weiterhin deine Schüsse.
 - **Mindestreichweite:** Zauber mit Mindestreichweite (Schüsse des Jägers) zählen nicht, solange
   die Einheit außerhalb der Nahkampfreichweite, aber innerhalb der Duell-Entfernung (etwa 10 Meter)
   ist. Als Jäger siehst du in der toten Zone dann kein Symbol.
