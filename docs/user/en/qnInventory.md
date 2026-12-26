@@ -71,7 +71,7 @@ unsellable**. The same menu then offers **Remove unsellable mark**.
 - **Sell All Junk Items** at the merchant is cancelled if a marked gray item would be sold with it. Bags
   you excluded from selling junk (bag menu) do not count.
 - **Clean Up Bags** puts marked items in the first slots (top left); the game sorts all others behind them
-  as usual. If they were not there yet, the bags are visibly sorted twice. Bags excluded from cleanup,
+  as usual. The bags are visibly sorted twice for this, which takes a moment. Bags excluded from cleanup,
   profession bags and the reagent bag are left alone. In combat and while a merchant is open the
   game sorts on its own. The bank is not affected.
 - A mark applies to all items of the same kind, on all characters of the account.

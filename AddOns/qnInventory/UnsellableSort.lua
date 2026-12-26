@@ -4,8 +4,8 @@
 --   1. The game sorts as usual.
 --   2. Marked items that are not at the front swap places with the items there.
 --   3. The marked items are locked, the game sorts the others once more, the locks are released.
--- If the marked items are already at the front when Blizzard's button is clicked, they are locked
--- before the click and step 1 is enough.
+-- Locking them right before the click if they are at the front already does not save step 1: the game
+-- then does not sort the others (seen in game).
 -- Front = first slots of the backpack (top left), then the next bags. Bags excluded from cleanup,
 -- profession bags and the reagent bag are left alone. Not in combat and not at a merchant (there
 -- the marked items are locked anyway and stay where they are).
@@ -16,11 +16,12 @@ local _, ns = ...
 
 local INTERVAL = 0.1   -- seconds between two checks
 local QUIET = 0.6      -- sorting counts as finished after this time without changes in the bags
+local LOCK_DELAY = 0.3 -- between locking and sorting in step 3
 local TIMEOUT = 20
 local MAX_MOVES = 3    -- attempts for step 2
 local MERCHANT_MUTE = 2   -- seconds without the messages after a click at the merchant
 
-local phase            -- nil (idle), "game" (step 1), "front" (step 2), "rest" (step 3)
+local phase            -- nil (idle), "game" (step 1), "front" (step 2), "lock" and "rest" (step 3)
 local ticker
 local lastChange, started, moves = 0, 0, 0
 
@@ -127,15 +128,17 @@ local function Tick()
 		Finish()
 		return
 	end
-	if now - lastChange < QUIET then return end
+	if now - lastChange < (phase == "lock" and LOCK_DELAY or QUIET) then return end
 	local list, count, busy = Slots()
 	if busy then return end
 	if phase == "rest" or phase == "game" and AtFront(list, count) then
 		Finish()
-	elseif AtFront(list, count) then
-		Hold(true)
+	elseif phase == "lock" then
 		Enter("rest")
 		C_Container.SortBags()
+	elseif AtFront(list, count) then
+		Hold(true)
+		Enter("lock")
 	elseif moves < MAX_MOVES then
 		moves = moves + 1
 		Enter("front")
@@ -149,29 +152,15 @@ local function Wanted()
 	return ns.options.unsellableFirst and not phase and not Blocked()
 end
 
--- Before Blizzard's button sorts: marked items that are already at the front stay there
+-- Before Blizzard's button sorts at a merchant: the marked items are locked there, hide the messages
 local function BeforeClick()
-	if ns.IsMerchantOpen() then
-		-- the marked items are locked there anyway: only hide the messages
-		Mute(true)
-		C_Timer.After(MERCHANT_MUTE, function()
-			if not phase then
-				Mute(false)
-			end
-		end)
-		return
-	end
-	if not Wanted() then return end
-	local list, count = Slots()
-	if count > 0 and AtFront(list, count) then
-		Hold(true)
-		-- in case the click does not sort
-		C_Timer.After(QUIET, function()
-			if not phase then
-				Hold(false)
-			end
-		end)
-	end
+	if not ns.IsMerchantOpen() then return end
+	Mute(true)
+	C_Timer.After(MERCHANT_MUTE, function()
+		if not phase then
+			Mute(false)
+		end
+	end)
 end
 
 -- After every start of the sorting (button, bag menu, other addons)

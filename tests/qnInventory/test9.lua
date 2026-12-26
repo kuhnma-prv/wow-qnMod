@@ -1,5 +1,6 @@
 -- Scenario 9: qnInventory 0.5.0 - "Clean Up Bags" puts items marked as unsellable first.
--- The emulated SortBags sorts by item ID and leaves locked items where they are.
+-- The emulated SortBags sorts by item ID and leaves locked items where they are; like the game it does
+-- not sort at all if an item was locked in the same moment.
 
 LoadAddon("qnCore")
 local inv = LoadAddon("qnInventory")
@@ -48,8 +49,15 @@ C_Container.PickupContainerItem = function(bag, slot)
 	end
 end
 local sorts = 0
+local lockedAt
+local lockItem = C_Item.LockItem
+C_Item.LockItem = function(location)
+	lockedAt = GetTime()
+	lockItem(location)
+end
 C_Container.SortBags = function()
 	sorts = sorts + 1
+	if lockedAt == GetTime() then return end
 	local free, list = {}, {}
 	for bag = 0, BAGS do
 		if not ignored[bag] then
@@ -116,8 +124,8 @@ Check(next(QN_LOCKS) == nil, "locks released")
 QN_ITEMS_AT["0:3"], QN_ITEMS_AT["1:1"] = QN_ITEMS_AT["1:1"], QN_ITEMS_AT["0:3"]
 Click()
 Check(Order(6) == "500 900 100 200 300 -", "sorted again: " .. Order(6))
-Check(sorts == 1 and moved == 0, "one pass is enough while the marked items are at the front")
-Seen("one pass")
+Check(sorts == 2 and moved == 2, "marked items at the front already: same steps")
+Seen("already at the front")
 FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
 Check(#ERRORS == 1, "message shown again after sorting")
 wipe(ERRORS)
@@ -152,6 +160,7 @@ QN_COMBAT = false
 Fill(300, 900, 100, 500, 200)
 wipe(ERRORS)   -- messages of the steps before
 FireEvent("MERCHANT_SHOW")
+AdvanceTime(1)
 Click()
 Check(sorts == 1 and moved == 0 and Order(5) == "100 900 200 500 300", "merchant: marked items stay where they are: " .. Order(5))
 Seen("merchant")
