@@ -596,6 +596,8 @@ C_Container.GetBagSlotFlag = function() return false end
 function PickupInventoryItem() end
 function HandleModifiedItemClick() return false end
 function GetMouseButtonClicked() return QN_MOUSE_BUTTON or "LeftButton" end
+BankPanelItemButtonMixin = { Refresh = nop }
+function PaperDollItemSlotButton_Update() end
 function MerchantFrame_OnSellAllJunkButtonClicked() StaticPopup_Show("GENERIC_CONFIRMATION") end
 UIErrorsFrame = NewFrame("Frame", "UIErrorsFrame")
 function UIErrorsFrame:AddExternalErrorMessage(text) LAST_ERROR = text end

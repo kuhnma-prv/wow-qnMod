@@ -6,7 +6,7 @@
 --     does with items in the auction house. The client then refuses to sell or pick them up
 --     (confirmed in game). Nothing of Blizzard's click handling is replaced (taint).
 --   * "Sell all junk" runs entirely in the client; it is cancelled if it would include a marked item.
--- Options page with the list of marked items: UnsellablePage.lua
+-- Options page with the list of marked items: UnsellablePage.lua; sign on the items: UnsellableSign.lua
 
 local _, ns = ...
 local L = ns.L
@@ -162,6 +162,7 @@ end
 ---------------------------------------------------------------------------
 
 function ns.InitUnsellable()
+	ns.InitUnsellableSign()
 	local events = ns.events
 	events.Register("MERCHANT_SHOW", OnMerchantShow)
 	events.Register("MERCHANT_CLOSED", OnMerchantClosed)
