@@ -500,6 +500,7 @@ function UnitAffectingCombat() return false end
 function IsInGroup() return false end
 function IsInRaid() return false end
 function StaticPopup_Show(which, a1, a2, data) LAST_POPUP = { which = which, a1 = a1, data = data } end
+function StaticPopup_Hide(which) if LAST_POPUP and LAST_POPUP.which == which then LAST_POPUP = nil end end
 SlashCmdList, StaticPopupDialogs = {}, {}
 C_AddOns = {
 	GetAddOnMetadata = function(a, f) return "test" end,
@@ -575,6 +576,33 @@ C_Bank.FetchMaxNumBankTabs = function() return 1 end
 C_Bank.FetchNextPurchasableBankTabData = function() return nil end
 function GetInventoryItemLink() return nil end
 function GetInboxItemLink() return nil end
+-- Items with location, client-side locks and the merchant (qnInventory, Unsellable.lua).
+-- QN_ITEMS_AT["bag:slot"] / QN_ITEMS_AT["equip:slot"] = { id, guid, quality }; QN_LOCKS[guid] = true
+QN_ITEMS_AT, QN_LOCKS, QN_CURSOR_ITEM = {}, {}, nil
+ItemLocation = {}
+function ItemLocation:CreateFromBagAndSlot(bag, slot) return { key = bag .. ":" .. slot } end
+function ItemLocation:CreateFromEquipmentSlot(slot) return { key = "equip:" .. slot } end
+C_Item.DoesItemExist = function(loc) return QN_ITEMS_AT[loc.key] ~= nil end
+C_Item.GetItemID = function(loc) return QN_ITEMS_AT[loc.key].id end
+C_Item.GetItemGUID = function(loc) return QN_ITEMS_AT[loc.key].guid end
+C_Item.IsLocked = function(loc) return QN_LOCKS[QN_ITEMS_AT[loc.key].guid] or false end
+C_Item.LockItem = function(loc) QN_LOCKS[QN_ITEMS_AT[loc.key].guid] = true end
+C_Item.UnlockItem = function(loc) QN_LOCKS[QN_ITEMS_AT[loc.key].guid] = nil end
+C_Cursor = C_Cursor or {}
+C_Cursor.GetCursorItem = function() return QN_CURSOR_ITEM end
+C_Container.UseContainerItem, C_Container.PickupContainerItem = nop, nop
+C_Container.GetBackpackSellJunkDisabled = function() return false end
+C_Container.GetBagSlotFlag = function() return false end
+function PickupInventoryItem() end
+function HandleModifiedItemClick() return false end
+function GetMouseButtonClicked() return QN_MOUSE_BUTTON or "LeftButton" end
+function MerchantFrame_OnSellAllJunkButtonClicked() StaticPopup_Show("GENERIC_CONFIRMATION") end
+UIErrorsFrame = NewFrame("Frame", "UIErrorsFrame")
+function UIErrorsFrame:AddExternalErrorMessage(text) LAST_ERROR = text end
+INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED = 1, 19
+Enum.ItemQuality = Enum.ItemQuality or { Poor = 0, Common = 1 }
+Enum.BagSlotFlags = { ExcludeJunkSell = 64 }
+VALID.ITEM_UNLOCKED = true   -- ContainerDocumentation (qnInventory)
 
 -- qnBuffMod needs
 BuffFrame = NewFrame("Frame", "BuffFrame")

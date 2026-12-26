@@ -19,6 +19,7 @@ selection on top. With Titan Panel it adds two plugins for used bank/bag slots a
 - `/qninv gold`: gold of all characters on the realm in the chat.
 - Titan Panel (optional): plugins **qnInventory Bank/Bags** and **qnInventory Gold**.
 - Delete the stored data of characters you no longer play.
+- Mark items as **unsellable**: they cannot be sold to a merchant.
 
 ### Item tooltip
 
@@ -56,6 +57,19 @@ usual, Shift/Ctrl-click inserts a chat link or opens the dressing room. The wind
 by dragging and closed with Escape. While Blizzard's bags are open, the bags view of another
 character opens to their left (Blizzard's bags are not closed). A notice in the window tells you if nothing has been recorded
 yet for the character.
+
+### Unsellable items
+
+**Alt-right-click** an item in your bags or equipment (also in the open bank) and choose **Mark as
+unsellable**. The same menu then offers **Remove unsellable mark**.
+
+- While a merchant is open, marked items are locked (grayed out): neither right-clicking nor dragging
+  them onto the merchant sells them. A message tells you why. Closing the merchant releases them.
+- Marked items also cannot be moved or used while the merchant is open.
+- **Sell All Junk Items** at the merchant is cancelled if a marked gray item would be sold with it. Bags
+  you excluded from selling junk (bag menu) do not count.
+- A mark applies to all items of the same kind, on all characters of the account.
+- Only selling to merchants is prevented, not deleting, trading, mailing or auctioning.
 
 ### Titan Panel plugins
 
@@ -118,6 +132,11 @@ then it is always shown. The item tooltip always lists all characters.
   logged-in one. Default: **None**.
 - **Delete selected character** (button **Delete**) – deletes the stored data of the selected
   character after a confirmation.
+
+### Unsellable Items
+
+Subpage of qnInventory: lists all items marked as unsellable with icon and name; the tooltip shows the
+item. **Remove** takes the item off the list, it can then be sold again. Default: empty.
 
 ## Slash commands
 

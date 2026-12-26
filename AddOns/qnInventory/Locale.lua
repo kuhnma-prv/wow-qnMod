@@ -30,6 +30,16 @@ L["Sorting is only possible at a banker."] = "Sortieren geht nur beim Bankier."
 L["Purchasing is only possible at a banker."] = "Kaufen geht nur beim Bankier."
 L["This character's mailbox has not been recorded yet. Opening the mailbox with it once is enough."] = "Der Briefkasten dieses Charakters ist noch nicht erfasst. Einmal mit ihm den Briefkasten öffnen genügt."
 
+-- Unsellable.lua, UnsellablePage.lua
+L["%s is marked as unsellable."] = "%s ist als unverkäuflich markiert."
+L["Selling all junk was cancelled: %s is marked as unsellable. Sell the other items individually or exclude its bag from selling junk (bag menu)."] = "Der Verkauf des gesamten Plunders wurde abgebrochen: %s ist als unverkäuflich markiert. Verkaufe die übrigen Items einzeln oder schließe die Tasche vom Plunderverkauf aus (Taschenmenü)."
+L["Mark as unsellable"] = "Als unverkäuflich markieren"
+L["Remove unsellable mark"] = "Markierung „unverkäuflich“ aufheben"
+L["Unsellable Items"] = "Unverkäufliche Items"
+L["Marked items cannot be sold: they are locked while a merchant is open. Alt-right-click an item in your bags or equipment to mark it or to remove the mark. A mark applies to all items of the same kind on all characters."] = "Markierte Items lassen sich nicht verkaufen: Sie sind gesperrt, solange ein Händler offen ist. Alt-Rechtsklick auf ein Item in deinen Taschen oder deiner Ausrüstung markiert es oder hebt die Markierung auf. Eine Markierung gilt für alle gleichen Items auf allen Charakteren."
+L["No items are marked as unsellable."] = "Keine Items sind als unverkäuflich markiert."
+L["Remove"] = "Entfernen"
+
 -- Options.lua
 L["Factions"] = "Fraktionen"
 L["Tooltips: Alliance and Horde"] = "Tooltips: Allianz und Horde"

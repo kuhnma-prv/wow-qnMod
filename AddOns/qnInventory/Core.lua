@@ -12,6 +12,7 @@ local L = ns.L
 ---------------------------------------------------------------------------
 -- Database
 -- qnInventoryDB.options = { bothFactions, viewsBothFactions }   account-wide (Options.lua)
+-- qnInventoryDB.unsellable = { [itemID] = true }   account-wide (Unsellable.lua, since 0.4.0)
 -- qnInventoryDB.account = { money, bank = { [itemID] = count }, bankTabs = { container with id, ... } }
 --     account bank (since 0.3.0), shared by all characters; bank/bankTabs only after visiting the banker
 -- qnInventoryDB.realms[realm][name] = {
@@ -39,7 +40,7 @@ ns.OPTION_DEFAULTS = {
 }
 
 -- Version of the saved data (see qnCore.Migrate)
-local SETTINGS_VERSION = "1.0"
+local SETTINGS_VERSION = "1.1"
 
 local function InitDB()
 	qnInventoryDB = qnInventoryDB or {}
@@ -47,6 +48,8 @@ local function InitDB()
 	qnInventoryDB.realms = qnInventoryDB.realms or {}
 	qnInventoryDB.options = qnCore.MergeDefaults(qnInventoryDB.options or {}, ns.OPTION_DEFAULTS)
 	ns.options = qnInventoryDB.options
+	qnInventoryDB.unsellable = qnInventoryDB.unsellable or {}
+	ns.unsellable = qnInventoryDB.unsellable
 	qnInventoryDB.account = qnInventoryDB.account or {}
 	ns.account = qnInventoryDB.account
 
@@ -73,8 +76,8 @@ end
 
 ---------------------------------------------------------------------------
 -- Changes to the saved data
--- kind = "bags" (bags and gold), "bank", "mail", "account" (account bank) or "chars"
--- (character deleted, faction option changed)
+-- kind = "bags" (bags and gold), "bank", "mail", "account" (account bank), "chars"
+-- (character deleted, faction option changed) or "unsellable" (marks changed)
 ---------------------------------------------------------------------------
 
 local dataChanged = qnCore.NewSignal()
@@ -226,6 +229,7 @@ ns.events.Register("PLAYER_LOGIN", function()
 	ns.InitMail()
 	ns.InitTooltip()
 	ns.InitViews()
+	ns.InitUnsellable()
 	ns.InitOptions()
 	ns.InitTitan()
 end)
