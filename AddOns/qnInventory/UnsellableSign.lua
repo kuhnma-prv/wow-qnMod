@@ -7,6 +7,7 @@ local ADDON, ns = ...
 
 local TEXTURE = "Interface\\AddOns\\" .. ADDON .. "\\Media\\NoSale"
 local SIZE = 16
+local INSET = 3   -- distance to the edges of the slot
 
 local signs = setmetatable({}, { __mode = "k" })   -- [button] = texture
 local items = setmetatable({}, { __mode = "k" })   -- [button] = item ID last shown there
@@ -19,7 +20,7 @@ local function Update(button)
 		sign = button:CreateTexture(nil, "OVERLAY", nil, 6)   -- above quality border and junk coin
 		sign:SetTexture(TEXTURE)
 		sign:SetSize(SIZE, SIZE)
-		sign:SetPoint("TOPRIGHT", -1, -1)
+		sign:SetPoint("TOPRIGHT", -INSET, -INSET)
 		signs[button] = sign
 	end
 	if sign then
