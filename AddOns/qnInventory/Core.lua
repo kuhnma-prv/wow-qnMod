@@ -11,7 +11,7 @@ local L = ns.L
 
 ---------------------------------------------------------------------------
 -- Database
--- qnInventoryDB.options = { bothFactions, viewsBothFactions }   account-wide (Options.lua)
+-- qnInventoryDB.options = { bothFactions, viewsBothFactions, unsellableFirst }   account-wide (Options.lua)
 -- qnInventoryDB.unsellable = { [itemID] = true }   account-wide (Unsellable.lua, since 0.4.0)
 -- qnInventoryDB.account = { money, bank = { [itemID] = count }, bankTabs = { container with id, ... } }
 --     account bank (since 0.3.0), shared by all characters; bank/bankTabs only after visiting the banker
@@ -37,10 +37,11 @@ local L = ns.L
 ns.OPTION_DEFAULTS = {
 	bothFactions = false,        -- tooltips of the Titan plugins: Alliance and Horde
 	viewsBothFactions = false,   -- character selection of the views: include the other faction
+	unsellableFirst = true,      -- "Clean Up Bags" puts items marked as unsellable first (since 0.5.0)
 }
 
 -- Version of the saved data (see qnCore.Migrate)
-local SETTINGS_VERSION = "1.1"
+local SETTINGS_VERSION = "1.2"
 
 local function InitDB()
 	qnInventoryDB = qnInventoryDB or {}

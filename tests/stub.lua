@@ -591,6 +591,10 @@ C_Item.UnlockItem = function(loc) QN_LOCKS[QN_ITEMS_AT[loc.key].guid] = nil end
 C_Cursor = C_Cursor or {}
 C_Cursor.GetCursorItem = function() return QN_CURSOR_ITEM end
 C_Container.UseContainerItem, C_Container.PickupContainerItem = nop, nop
+C_Container.SortBags = nop
+C_Container.GetBackpackAutosortDisabled = function() return false end
+C_Container.GetContainerNumFreeSlots = function() return 0, 0 end
+BagItemAutoSortButton = NewFrame("Button", "BagItemAutoSortButton")
 C_Container.GetBackpackSellJunkDisabled = function() return false end
 C_Container.GetBagSlotFlag = function() return false end
 function PickupInventoryItem() end
@@ -603,7 +607,7 @@ UIErrorsFrame = NewFrame("Frame", "UIErrorsFrame")
 function UIErrorsFrame:AddExternalErrorMessage(text) LAST_ERROR = text end
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED = 1, 19
 Enum.ItemQuality = Enum.ItemQuality or { Poor = 0, Common = 1 }
-Enum.BagSlotFlags = { ExcludeJunkSell = 64 }
+Enum.BagSlotFlags = { DisableAutoSort = 1, ExcludeJunkSell = 64 }
 VALID.ITEM_UNLOCKED = true   -- ContainerDocumentation (qnInventory)
 
 -- qnBuffMod needs

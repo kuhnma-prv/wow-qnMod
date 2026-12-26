@@ -13,6 +13,8 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 
 ### Added
 
+- **qnInventory 0.5.0:** "Clean Up Bags" puts items marked as unsellable in the first slots, the game sorts
+  all others behind them as usual (can be turned off on the page "Unsellable Items").
 - **qnInventory 0.4.0:** items can be marked as unsellable with Alt-right-click in the bags or on the
   equipment; they show a small no-stopping sign, are locked while a merchant is open and cannot be sold. The new options page
   "Unsellable Items" lists them and removes marks.
