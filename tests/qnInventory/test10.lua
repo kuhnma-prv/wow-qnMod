@@ -264,4 +264,22 @@ Wait()
 Check(sorts == 1 and rounds == 0, "sortcheck: the game sorts, nothing is moved")
 Check(#qnInventoryDB.sortCheck == 5 and qnInventoryDB.sortCheck[2] == "0:2 item:1017#1 | item:1017#1", "sortcheck: result stored: " .. tostring(qnInventoryDB.sortCheck[2]))
 
+-- item data arrive late: the check waits; combat: it says that it stopped
+local sortData, printed = inv.SortData, {}
+inv.Print = function(text) printed[#printed + 1] = text end
+qnInventoryDB.sortCheck = nil
+inv.SortData = function() end
+SlashCmdList.QNINVENTORY("sortcheck")
+Wait()
+Check(qnInventoryDB.sortCheck == nil, "sortcheck: waits for the item data")
+inv.SortData = sortData
+Wait()
+Check(qnInventoryDB.sortCheck ~= nil, "sortcheck: result after the item data arrived")
+wipe(printed)
+SlashCmdList.QNINVENTORY("sortcheck")
+QN_COMBAT = true
+Wait()
+QN_COMBAT = false
+Check(#printed == 2 and printed[2]:find("stopped"), "sortcheck: says that it stopped")
+
 print(FAILS and ("FAILED: " .. FAILS) or "all checks passed")
