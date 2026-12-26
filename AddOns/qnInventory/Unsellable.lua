@@ -1,0 +1,182 @@
+-- qnInventory: items marked as "unsellable" cannot be sold to a merchant.
+--   * Marking: Alt-right-click on an item in the bags, the bank or the equipment opens a context menu
+--     (a plain right-click uses or sells the item). The mark applies per item ID and account-wide
+--     (qnInventoryDB.unsellable).
+--   * Protection: while a merchant is open, marked items are locked with C_Item.LockItem, as Blizzard
+--     does with items in the auction house. The client then refuses to sell or pick them up
+--     (confirmed in game). Nothing of Blizzard's click handling is replaced (taint).
+--   * "Sell all junk" runs entirely in the client; it is cancelled if it would include a marked item.
+-- Options page with the list of marked items: UnsellablePage.lua
+
+local _, ns = ...
+local L = ns.L
+
+local merchantOpen = false
+local locked = {}   -- [item GUID] = true: locked by this file
+
+function ns.IsUnsellable(itemID)
+	return itemID ~= nil and ns.unsellable[itemID] == true
+end
+
+---------------------------------------------------------------------------
+-- Locking
+---------------------------------------------------------------------------
+
+-- Calls fn(location) for every item in the bags and in the equipment
+local function ForEachItem(fn)
+	local function Visit(location)
+		if C_Item.DoesItemExist(location) then
+			fn(location)
+		end
+	end
+	for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			Visit(ItemLocation:CreateFromBagAndSlot(bag, slot))
+		end
+	end
+	for slot = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
+		Visit(ItemLocation:CreateFromEquipmentSlot(slot))
+	end
+end
+
+-- Locks the marked items while a merchant is open and releases all others locked here.
+-- Items that are already locked (e.g. on the cursor) are left alone; ITEM_UNLOCKED follows.
+local function Sync()
+	if not merchantOpen and not next(locked) then return end
+	ForEachItem(function(location)
+		local guid = C_Item.GetItemGUID(location)
+		if merchantOpen and ns.IsUnsellable(C_Item.GetItemID(location)) then
+			if not C_Item.IsLocked(location) then
+				C_Item.LockItem(location)
+				locked[guid] = true
+			end
+		elseif locked[guid] then
+			locked[guid] = nil
+			C_Item.UnlockItem(location)
+		end
+	end)
+	if not merchantOpen then
+		wipe(locked)
+	end
+end
+
+local function OnMerchantShow()
+	merchantOpen = true
+	-- an item already on the cursor could still be dropped on the merchant
+	local cursor = C_Cursor.GetCursorItem()
+	if cursor and C_Item.DoesItemExist(cursor) and ns.IsUnsellable(C_Item.GetItemID(cursor)) then
+		ClearCursor()
+	end
+	Sync()
+end
+
+local function OnMerchantClosed()
+	merchantOpen = false
+	Sync()
+end
+
+function ns.SetUnsellable(itemID, on)
+	ns.unsellable[itemID] = on and true or nil
+	Sync()
+	ns.DataChanged("unsellable")
+end
+
+---------------------------------------------------------------------------
+-- Messages and "Sell all junk"
+---------------------------------------------------------------------------
+
+local function ItemText(itemID)
+	local name, link = C_Item.GetItemInfo(itemID)
+	return link or name or ("item:" .. itemID)
+end
+ns.ItemText = ItemText
+
+-- After an attempt to sell or pick up a marked item at the merchant
+local function Explain(itemID)
+	if merchantOpen and ns.IsUnsellable(itemID) then
+		UIErrorsFrame:AddExternalErrorMessage(L["%s is marked as unsellable."]:format(ItemText(itemID)))
+	end
+end
+
+local function OnContainerItem(bag, slot)
+	local info = C_Container.GetContainerItemInfo(bag, slot)
+	Explain(info and info.itemID)
+end
+
+local function JunkSaleExcluded(bag)
+	if bag == Enum.BagIndex.Backpack then
+		return C_Container.GetBackpackSellJunkDisabled()
+	end
+	return C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags.ExcludeJunkSell)
+end
+
+-- First marked item that "Sell all junk" would sell
+local function MarkedJunk()
+	for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+		if not JunkSaleExcluded(bag) then
+			for slot = 1, C_Container.GetContainerNumSlots(bag) do
+				local info = C_Container.GetContainerItemInfo(bag, slot)
+				if info and info.quality == Enum.ItemQuality.Poor and ns.IsUnsellable(info.itemID) then
+					return info.itemID
+				end
+			end
+		end
+	end
+end
+
+-- Blizzard's button has just opened its confirmation
+local function OnSellAllJunk()
+	local itemID = MarkedJunk()
+	if itemID then
+		StaticPopup_Hide("GENERIC_CONFIRMATION")
+		ns.Print(L["Selling all junk was cancelled: %s is marked as unsellable. Sell the other items individually or exclude its bag from selling junk (bag menu)."],
+			ItemText(itemID))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Context menu
+---------------------------------------------------------------------------
+
+local function ShowMenu(itemID)
+	local marked = ns.IsUnsellable(itemID)
+	MenuUtil.CreateContextMenu(UIParent, function(_, root)
+		root:CreateTitle(ItemText(itemID))
+		root:CreateButton(marked and L["Remove unsellable mark"] or L["Mark as unsellable"], function()
+			ns.SetUnsellable(itemID, not marked)
+		end)
+	end)
+end
+
+-- Blizzard's slots of the bags, the bank and the equipment pass their location for clicks with a
+-- modifier key; item links and other windows do not.
+local function OnModifiedItemClick(_, location)
+	if location and IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown()
+		and GetMouseButtonClicked() == "RightButton" and C_Item.DoesItemExist(location) then
+		ShowMenu(C_Item.GetItemID(location))
+	end
+end
+
+---------------------------------------------------------------------------
+-- Start
+---------------------------------------------------------------------------
+
+function ns.InitUnsellable()
+	local events = ns.events
+	events.Register("MERCHANT_SHOW", OnMerchantShow)
+	events.Register("MERCHANT_CLOSED", OnMerchantClosed)
+	events.Register("PLAYER_LOGOUT", OnMerchantClosed)   -- also /reload: leave no locks behind
+	-- new or moved items, items that were on the cursor
+	local later = qnCore.Debounce(Sync)
+	events.Register("BAG_UPDATE_DELAYED", later)
+	events.Register("PLAYER_EQUIPMENT_CHANGED", later)
+	events.Register("ITEM_UNLOCKED", later)
+
+	hooksecurefunc("HandleModifiedItemClick", OnModifiedItemClick)
+	hooksecurefunc("MerchantFrame_OnSellAllJunkButtonClicked", OnSellAllJunk)
+	hooksecurefunc(C_Container, "UseContainerItem", OnContainerItem)
+	hooksecurefunc(C_Container, "PickupContainerItem", OnContainerItem)
+	hooksecurefunc("PickupInventoryItem", function(slot)
+		Explain(GetInventoryItemID("player", slot))
+	end)
+end

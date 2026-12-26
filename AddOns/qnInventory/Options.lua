@@ -4,6 +4,7 @@
 --   * Factions: other faction in the tooltips of the Titan plugins or in the character selection
 --     of the views (both opt-in)
 --   * Delete character: stored data of a character (this or a connected realm)
+--   * Subpage "Unsellable Items" (UnsellablePage.lua)
 
 local _, ns = ...
 local L = ns.L
@@ -57,6 +58,8 @@ local function Build(category, layout)
 		if not char then return end
 		StaticPopup_Show(DELETE_POPUP, qnCore.ClassColoredName(realm == ns.realm and name or (name .. "-" .. realm), char.class), nil, key)
 	end, L["Deletes the stored data of the character selected above after confirmation."])
+
+	ns.CreateUnsellablePage(category)
 end
 
 -- sets ns.category and ns.OpenOptions

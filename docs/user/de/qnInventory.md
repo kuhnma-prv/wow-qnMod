@@ -20,6 +20,7 @@ Bank-/Taschenplätze und für Gold dazu.
 - `/qninv gold`: Gold aller Charaktere des Realms im Chat.
 - Titan Panel (optional): Plugins **qnInventory Bank/Taschen** und **qnInventory Gold**.
 - Gespeicherte Daten von Charakteren löschen, die du nicht mehr spielst.
+- Items als **unverkäuflich** markieren: Sie lassen sich nicht an Händler verkaufen.
 
 ### Item-Tooltip
 
@@ -58,6 +59,21 @@ Taschen- und Bankansicht haben ein Suchfeld, das nicht passende Items abdunkelt.
 funktionieren wie gewohnt, Umschalt-/Strg-Klick fügt einen Chat-Link ein bzw. öffnet die
 Anprobe. Die Fenster lassen sich per Ziehen verschieben und mit Escape schließen. Solange Blizzards Taschen offen sind, öffnet sich die Taschenansicht eines anderen Charakters links daneben (Blizzards Taschen werden nicht geschlossen). Ist für einen
 Charakter noch nichts erfasst, steht ein Hinweis im Fenster.
+
+### Unverkäufliche Items
+
+**Alt-Rechtsklick** auf ein Item in deinen Taschen oder deiner Ausrüstung (auch in der offenen Bank)
+und **Als unverkäuflich markieren** wählen. Dasselbe Menü bietet danach **Markierung „unverkäuflich“
+aufheben** an.
+
+- Solange ein Händler offen ist, sind markierte Items gesperrt (ausgegraut): Weder ein Rechtsklick noch
+  das Ziehen auf den Händler verkauft sie. Eine Meldung nennt den Grund. Nach dem Schließen des Händlers
+  sind sie wieder frei.
+- Markierte Items lassen sich bei offenem Händler auch nicht verschieben oder benutzen.
+- **Sämtlichen Plunder verkaufen** beim Händler wird abgebrochen, wenn dabei ein markiertes graues Item
+  verkauft würde. Taschen, die du vom Plunderverkauf ausgenommen hast (Taschenmenü), zählen nicht.
+- Eine Markierung gilt für alle gleichen Items auf allen Charakteren des Accounts.
+- Verhindert wird nur der Verkauf an Händler, nicht Löschen, Handeln, Verschicken oder Versteigern.
 
 ### Titan-Panel-Plugins
 
@@ -121,6 +137,12 @@ war; bis dahin erscheint er immer. Der Item-Tooltip zeigt immer alle Charaktere.
   verbundene Realms) außer dem eingeloggten. Standard: **Nichts**.
 - **Ausgewählten Charakter löschen** (Knopf **Löschen**) – löscht nach einer Rückfrage die
   gespeicherten Daten des gewählten Charakters.
+
+### Unverkäufliche Items
+
+Unterseite von qnInventory: listet alle als unverkäuflich markierten Items mit Symbol und Name; der
+Tooltip zeigt das Item. **Entfernen** nimmt das Item aus der Liste, es ist dann wieder verkäuflich.
+Standard: leer.
 
 ## Slash-Befehle
 
