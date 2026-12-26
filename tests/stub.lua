@@ -604,6 +604,7 @@ BankPanelItemButtonMixin = { Refresh = nop }
 function PaperDollItemSlotButton_Update() end
 function MerchantFrame_OnSellAllJunkButtonClicked() StaticPopup_Show("GENERIC_CONFIRMATION") end
 UIErrorsFrame = NewFrame("Frame", "UIErrorsFrame")
+RED_FONT_COLOR = RED_FONT_COLOR or { GetRGB = function() return 1, 0.1, 0.1 end }
 function UIErrorsFrame:AddExternalErrorMessage(text) LAST_ERROR = text end
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED = 1, 19
 Enum.ItemQuality = Enum.ItemQuality or { Poor = 0, Common = 1 }
