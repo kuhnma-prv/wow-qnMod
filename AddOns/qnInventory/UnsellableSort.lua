@@ -295,6 +295,9 @@ local CheckResult
 local function Tick()
 	local now = GetTime()
 	if Blocked() or now - started > TIMEOUT then
+		if phase == "check" then
+			ns.Print("sortcheck: stopped (combat, merchant, item on the cursor or item data not loaded)")   -- do not translate
+		end
 		Finish()
 		return
 	end
@@ -304,7 +307,8 @@ local function Tick()
 	local list, busy = Slots(own)
 	if busy then return end
 	if own and not AddData(list) then
-		Finish()
+		-- the check waits until the client has loaded the item data
+		if phase ~= "check" then Finish() end
 		return
 	end
 
@@ -383,6 +387,7 @@ function ns.SortCheck()
 		ns.Print("sortcheck: not in combat and not at a merchant")   -- do not translate
 		return
 	end
+	ns.Print("sortcheck: started, wait for the result before /reload")   -- do not translate
 	Start("check")
 	C_Container.SortBags()
 end
