@@ -262,19 +262,20 @@ sorts, rounds = 0, 0
 SlashCmdList.QNINVENTORY("sortcheck")
 Wait()
 Check(sorts == 1 and rounds == 0, "sortcheck: the game sorts, nothing is moved")
-Check(#qnInventoryDB.sortCheck == 5 and qnInventoryDB.sortCheck[2] == "0:2 item:1017#1 | item:1017#1", "sortcheck: result stored: " .. tostring(qnInventoryDB.sortCheck[2]))
+local function Result() return qnInventoryDB.sortChecks and qnInventoryDB.sortChecks[UnitGUID("player") or "?"] end
+Check(#Result() == 5 and Result()[2] == "0:2 item:1017#1 | item:1017#1", "sortcheck: result stored per character: " .. tostring(Result()[2]))
 
 -- item data arrive late: the check waits; combat: it says that it stopped
 local sortData, printed = inv.SortData, {}
 inv.Print = function(text) printed[#printed + 1] = text end
-qnInventoryDB.sortCheck = nil
+qnInventoryDB.sortChecks = nil
 inv.SortData = function() end
 SlashCmdList.QNINVENTORY("sortcheck")
 Wait()
-Check(qnInventoryDB.sortCheck == nil, "sortcheck: waits for the item data")
+Check(Result() == nil, "sortcheck: waits for the item data")
 inv.SortData = sortData
 Wait()
-Check(qnInventoryDB.sortCheck ~= nil, "sortcheck: result after the item data arrived")
+Check(Result() ~= nil, "sortcheck: result after the item data arrived")
 wipe(printed)
 SlashCmdList.QNINVENTORY("sortcheck")
 QN_COMBAT = true
