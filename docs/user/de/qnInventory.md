@@ -75,7 +75,9 @@ aufheben** an.
 - **Sämtlichen Plunder verkaufen** beim Händler wird abgebrochen, wenn dabei ein markiertes graues Item
   verkauft würde. Taschen, die du vom Plunderverkauf ausgenommen hast (Taschenmenü), zählen nicht.
 - **Taschen aufräumen** legt markierte Items auf die ersten Plätze (oben links); alle anderen sortiert das
-  Spiel wie gewohnt dahinter. Dafür wird sichtbar zweimal sortiert, das dauert einen Moment. Vom Aufräumen
+  Spiel wie gewohnt dahinter. Zuerst sortiert das Spiel alles, einen Moment später rücken die Items auf ihre
+  endgültigen Plätze. Hast du einer Tasche einen Gegenstandstyp zugewiesen, können einzelne Items in der
+  Nachbartasche landen. Vom Aufräumen
   ausgenommene Taschen, Berufstaschen und die Reagenzientasche bleiben unberührt. Im Kampf und
   solange ein Händler offen ist, sortiert nur das Spiel. Die Bank ist nicht betroffen.
 - Eine Markierung gilt für alle gleichen Items auf allen Charakteren des Accounts.
