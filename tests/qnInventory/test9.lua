@@ -1,29 +1,34 @@
--- Scenario 9: qnInventory 0.5.0 - "Clean Up Bags" puts items marked as unsellable first.
--- The emulated SortBags sorts by item ID and leaves locked items where they are; like the game it does
--- not sort at all if an item was locked in the same moment.
+-- Scenario 9: qnInventory 0.5.0 - "Clean Up Bags" puts items marked as unsellable first: the game sorts
+-- everything, then the items swap into the wanted layout.
+-- The emulated SortBags sorts by item ID and does nothing while items are locked. Swapped items stay
+-- locked until the next step, as in the game.
 
 LoadAddon("qnCore")
 local inv = LoadAddon("qnInventory")
 qnInventoryDB = { settingsVersion = "1.1", realms = {}, options = {}, unsellable = { [500] = true, [900] = true } }
 
 local BAGS, SIZE = 4, 4
+local function Key(i) return math.floor((i - 1) / SIZE) .. ":" .. ((i - 1) % SIZE + 1) end
 local guid = 0
+-- arguments: item ID, { item ID, count } or false (empty)
 local function Fill(...)
 	wipe(QN_ITEMS_AT)
 	wipe(QN_LOCKS)
 	for i = 1, select("#", ...) do
-		local id = select(i, ...)
-		if id then
+		local v = select(i, ...)
+		if v then
 			guid = guid + 1
-			QN_ITEMS_AT[math.floor((i - 1) / SIZE) .. ":" .. ((i - 1) % SIZE + 1)] = { id = id, guid = "G" .. guid }
+			local id, count = v, 1
+			if type(v) == "table" then id, count = v[1], v[2] end
+			QN_ITEMS_AT[Key(i)] = { id = id, count = count, guid = "G" .. guid }
 		end
 	end
 end
 local function Order(n)
 	local t = {}
-	for i = 0, n - 1 do
-		local it = QN_ITEMS_AT[math.floor(i / SIZE) .. ":" .. (i % SIZE + 1)]
-		t[#t + 1] = it and it.id or "-"
+	for i = 1, n do
+		local it = QN_ITEMS_AT[Key(i)]
+		t[i] = it and (it.count > 1 and it.id .. "x" .. it.count or tostring(it.id)) or "-"
 	end
 	return table.concat(t, " ")
 end
@@ -31,68 +36,69 @@ end
 C_Container.GetContainerNumSlots = function(bag) return bag <= BAGS and SIZE or 0 end
 C_Container.GetContainerItemInfo = function(bag, slot)
 	local it = QN_ITEMS_AT[bag .. ":" .. slot]
-	return it and { itemID = it.id, stackCount = 1, hyperlink = "item:" .. it.id, isLocked = QN_LOCKS[it.guid] or false }
+	return it and { itemID = it.id, stackCount = it.count, hyperlink = "item:" .. it.id, isLocked = QN_LOCKS[it.guid] or false }
 end
 local ignored = {}
 C_Container.GetBagSlotFlag = function(bag, flag) return flag == Enum.BagSlotFlags.DisableAutoSort and ignored[bag] or false end
-local held
-local moved = 0
+
+local MAX_STACK = 20
+local held, moved, rounds, lastRound = nil, 0, 0, nil
+local refuse = 0   -- number of swaps the server refuses
 C_Container.PickupContainerItem = function(bag, slot)
 	local key = bag .. ":" .. slot
-	if held then
-		QN_ITEMS_AT[held], QN_ITEMS_AT[key] = QN_ITEMS_AT[key], QN_ITEMS_AT[held]
-		held = nil
-		moved = moved + 1
-		FireEvent("BAG_UPDATE", bag)
-	else
+	local it = QN_ITEMS_AT[key]
+	if not held then
+		Check(it and not QN_LOCKS[it.guid], "only free items are picked up")
 		held = key
+		return
 	end
+	local src = QN_ITEMS_AT[held]
+	Check(it and not QN_LOCKS[it.guid], "only free items are swapped")
+	if refuse > 0 then
+		refuse = refuse - 1
+	elseif it.id == src.id and it.count < MAX_STACK then
+		local n = math.min(MAX_STACK - it.count, src.count)
+		it.count, src.count = it.count + n, src.count - n
+		if src.count == 0 then QN_ITEMS_AT[held] = nil end
+	else
+		QN_ITEMS_AT[held], QN_ITEMS_AT[key] = it, src
+	end
+	QN_LOCKS[it.guid], QN_LOCKS[src.guid] = true, true
+	held = nil
+	moved = moved + 1
+	if lastRound ~= GetTime() then rounds, lastRound = rounds + 1, GetTime() end
+	FireEvent("BAG_UPDATE", bag)
 end
+
 local sorts = 0
-local lockedAt
-local lockItem = C_Item.LockItem
-C_Item.LockItem = function(location)
-	lockedAt = GetTime()
-	lockItem(location)
-end
 C_Container.SortBags = function()
 	sorts = sorts + 1
-	if lockedAt == GetTime() then return end
+	if next(QN_LOCKS) then
+		FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
+		FireEvent("UI_ERROR_MESSAGE", 2, "other")
+		return
+	end
 	local free, list = {}, {}
-	for bag = 0, BAGS do
-		if not ignored[bag] then
-			for slot = 1, SIZE do
-				local key = bag .. ":" .. slot
-				local it = QN_ITEMS_AT[key]
-				if not (it and QN_LOCKS[it.guid]) then
-					free[#free + 1] = key
-					list[#list + 1] = it
-				end
-			end
+	for i = 1, (BAGS + 1) * SIZE do
+		if not ignored[math.floor((i - 1) / SIZE)] then
+			free[#free + 1] = Key(i)
+			list[#list + 1] = QN_ITEMS_AT[Key(i)]
 		end
 	end
-	table.sort(list, function(a, b) return a.id < b.id end)
+	table.sort(list, function(a, b)
+		if a.id ~= b.id then return a.id < b.id end
+		return a.count > b.count
+	end)
 	for i, key in ipairs(free) do QN_ITEMS_AT[key] = list[i] end
 	FireEvent("BAG_UPDATE", 0)
 end
--- the client reports locked items while sorting; ERRORS = what the player sees
+
+-- what the player sees of the error messages
 local ERRORS = {}
 UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
 function UIErrorsFrame:TryDisplayMessage(_, message) ERRORS[#ERRORS + 1] = message end
 UIErrorsFrame:SetScript("OnEvent", function(self, _, messageType, message) self:TryDisplayMessage(messageType, message) end)
-local gameSort = C_Container.SortBags
-C_Container.SortBags = function()
-	if next(QN_LOCKS) then
-		FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
-		FireEvent("UI_ERROR_MESSAGE", 2, "other")
-	end
-	gameSort()
-end
-local function Seen(what)
-	local seen = table.concat(ERRORS, ",")
-	wipe(ERRORS)
-	Check(seen == "other", what .. ": only the other message is shown, once: " .. seen)
-end
+
 local button = BagItemAutoSortButton
 button:SetScript("OnClick", function() C_Container.SortBags() end)
 
@@ -100,15 +106,19 @@ FireEvent("PLAYER_LOGIN")
 FireEvent("PLAYER_ENTERING_WORLD", true, false)
 Check(inv.options.unsellableFirst == true, "option on by default for existing data")
 
+local merchant = false
 local function Wait(n)
 	for _ = 1, n or 40 do
 		AdvanceTime(0.1)
 		RunTickers()
+		-- the server confirms the swaps
+		AdvanceTime(0.01)
+		if not merchant then wipe(QN_LOCKS) end
 	end
 	RunTimers()
 end
 local function Click()
-	sorts, moved = 0, 0
+	sorts, moved, rounds = 0, 0, 0
 	button:GetScript("PreClick")(button)
 	button:GetScript("OnClick")(button)
 	Wait()
@@ -116,26 +126,42 @@ end
 
 Fill(300, 900, 100, 500, 200)
 Click()
-Check(Order(6) == "500 900 100 200 300 -", "marked items first, the others sorted: " .. Order(6))
-Check(sorts == 2 and moved == 2, "sorted twice, two swaps")
-Seen("two passes")
-Check(next(QN_LOCKS) == nil, "locks released")
+Check(Order(6) == "500 900 100 200 300 -", "random positions: marked items first, the others sorted: " .. Order(6))
+Check(sorts == 1 and rounds <= 2, "the game sorts once, at most two rounds of swaps: " .. rounds)
 
-QN_ITEMS_AT["0:3"], QN_ITEMS_AT["1:1"] = QN_ITEMS_AT["1:1"], QN_ITEMS_AT["0:3"]
+-- the case that failed in the game: marked items at the front already, the rest mixed up
+Fill(500, 900, 300, 100, 200)
 Click()
-Check(Order(6) == "500 900 100 200 300 -", "sorted again: " .. Order(6))
-Check(sorts == 2 and moved == 2, "marked items at the front already: same steps")
-Seen("already at the front")
-FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
-Check(#ERRORS == 1, "message shown again after sorting")
-wipe(ERRORS)
-Check(next(QN_LOCKS) == nil, "locks released again")
+Check(Order(6) == "500 900 100 200 300 -", "marked items at the front already: the others sorted: " .. Order(6))
 
 -- bag menu: SortBags without the button
 Fill(300, 900, 100, 500, 200)
 C_Container.SortBags()
 Wait()
 Check(Order(6) == "500 900 100 200 300 -", "bag menu: marked items first")
+
+-- full bags: two rounds are enough
+local ids = {}
+for i = 1, 20 do ids[i] = (i * 7 % 20 + 1) * 50 end   -- 50 ... 1000 mixed up, 500 and 900 included
+Fill(unpack(ids))
+Click()
+local want = { "500", "900" }
+for id = 50, 1000, 50 do
+	if id ~= 500 and id ~= 900 then want[#want + 1] = tostring(id) end
+end
+Check(Order(20) == table.concat(want, " "), "full bags: " .. Order(20))
+Check(rounds == 2, "full bags: two rounds: " .. rounds)
+
+-- stacks of the same item: the swap of a full and a partial stack
+Fill({ 500, 5 }, { 100, 20 }, { 100, 20 }, { 500, 20 }, { 100, 3 }, 200)
+Click()
+Check(Order(6) == "500x20 500x5 100x20 100x20 100x3 200", "stacks: " .. Order(6))
+
+-- the server refuses some swaps: further rounds
+Fill(300, 900, 100, 500, 200)
+refuse = 2
+Click()
+Check(Order(6) == "500 900 100 200 300 -", "refused swaps are repeated: " .. Order(6))
 
 -- excluded bag
 Fill(300, 900, 100, 200, 700, 500)
@@ -144,40 +170,53 @@ Click()
 Check(Order(6) == "900 100 200 300 700 500", "excluded bag untouched: " .. Order(6))
 ignored[1] = nil
 
--- only the game sorts: option off, combat, merchant, nothing marked in the bags
+-- a second click while the items are being moved starts over
+Fill(300, 900, 100, 500, 200)
+C_Container.SortBags()
+Wait(7)
+C_Container.SortBags()
+Wait()
+Check(Order(6) == "500 900 100 200 300 -", "second click while sorting: " .. Order(6))
+
+-- only the game sorts: option off, combat, nothing marked in the bags
 local function GameOnly(what)
 	Fill(300, 900, 100, 500, 200)
 	Click()
-	Check(sorts == 1 and moved == 0, what .. ": only the game sorts")
+	Check(sorts == 1 and moved == 0 and Order(5) == "100 200 300 500 900", what .. ": only the game sorts")
 end
 inv.options.unsellableFirst = false
 GameOnly("option off")
-Check(Order(5) == "100 200 300 500 900", "option off: order of the game")
 inv.options.unsellableFirst = true
 QN_COMBAT = true
 GameOnly("combat")
 QN_COMBAT = false
-Fill(300, 900, 100, 500, 200)
-wipe(ERRORS)   -- messages of the steps before
-FireEvent("MERCHANT_SHOW")
-AdvanceTime(1)
-Click()
-Check(sorts == 1 and moved == 0 and Order(5) == "100 900 200 500 300", "merchant: marked items stay where they are: " .. Order(5))
-Seen("merchant")
-FireEvent("MERCHANT_CLOSED")
-Check(next(QN_LOCKS) == nil, "merchant closed: locks released")
 Fill(300, 100, 200)
 Click()
-Check(sorts == 1 and Order(3) == "100 200 300", "nothing marked: only the game sorts")
+Check(moved == 0 and Order(3) == "100 200 300", "nothing marked: only the game sorts")
+Check(#ERRORS == 0, "no messages")
 
--- combat begins while sorting: stops without locks left behind
+-- merchant: nothing is moved, the messages about locked items are hidden for a moment
 Fill(300, 900, 100, 500, 200)
+merchant = true
+FireEvent("MERCHANT_SHOW")
+Click()
+Check(moved == 0, "merchant: nothing moved")
+Check(table.concat(ERRORS, ",") == "other", "merchant: only the other message is shown, once: " .. table.concat(ERRORS, ","))
+FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
+Check(#ERRORS == 2, "merchant: message shown again afterwards")
+FireEvent("MERCHANT_CLOSED")
+merchant = false
+
+-- combat begins while sorting: stops
+Fill(300, 900, 100, 500, 200)
+moved = 0
 C_Container.SortBags()
-Wait(8)
+Wait(3)
 QN_COMBAT = true
 Wait()
-Check(next(QN_LOCKS) == nil, "combat while sorting: locks released")
 QN_COMBAT = false
+Wait()
+Check(moved == 0, "combat while sorting: stopped for good")
 
 -- options page
 Item = { CreateFromItemID = function() return { ContinueOnItemLoad = nop } end }

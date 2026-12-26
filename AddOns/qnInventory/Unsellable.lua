@@ -13,7 +13,6 @@ local _, ns = ...
 local L = ns.L
 
 local merchantOpen = false
-local holding = false   -- locked for sorting (UnsellableSort.lua)
 local locked = {}   -- [item GUID] = true: locked by this file
 
 function ns.IsUnsellable(itemID)
@@ -41,14 +40,13 @@ local function ForEachItem(fn)
 	end
 end
 
--- Locks the marked items while a merchant is open or the bags are being sorted and releases all others locked here.
+-- Locks the marked items while a merchant is open and releases all others locked here.
 -- Items that are already locked (e.g. on the cursor) are left alone; ITEM_UNLOCKED follows.
 local function Sync()
-	local lock = merchantOpen or holding
-	if not lock and not next(locked) then return end
+	if not merchantOpen and not next(locked) then return end
 	ForEachItem(function(location)
 		local guid = C_Item.GetItemGUID(location)
-		if lock and ns.IsUnsellable(C_Item.GetItemID(location)) then
+		if merchantOpen and ns.IsUnsellable(C_Item.GetItemID(location)) then
 			if not C_Item.IsLocked(location) then
 				C_Item.LockItem(location)
 				locked[guid] = true
@@ -58,7 +56,7 @@ local function Sync()
 			C_Item.UnlockItem(location)
 		end
 	end)
-	if not lock then
+	if not merchantOpen then
 		wipe(locked)
 	end
 end
@@ -80,18 +78,6 @@ end
 
 function ns.IsMerchantOpen()
 	return merchantOpen
-end
-
--- Keeps the marked items locked while the bags are being sorted
-function ns.HoldUnsellable(on)
-	if holding ~= on then
-		holding = on
-		Sync()
-	end
-end
-
-function ns.IsHoldingUnsellable()
-	return holding
 end
 
 function ns.SetUnsellable(itemID, on)
