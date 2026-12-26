@@ -74,12 +74,13 @@ aufheben** an.
 - Markierte Items lassen sich bei offenem Händler auch nicht verschieben oder benutzen.
 - **Sämtlichen Plunder verkaufen** beim Händler wird abgebrochen, wenn dabei ein markiertes graues Item
   verkauft würde. Taschen, die du vom Plunderverkauf ausgenommen hast (Taschenmenü), zählen nicht.
-- **Taschen aufräumen** legt markierte Items auf die ersten Plätze (oben links); alle anderen sortiert das
-  Spiel wie gewohnt dahinter. Zuerst sortiert das Spiel alles, einen Moment später rücken die Items auf ihre
-  endgültigen Plätze. Hast du einer Tasche einen Gegenstandstyp zugewiesen, können einzelne Items in der
-  Nachbartasche landen. Vom Aufräumen
-  ausgenommene Taschen, Berufstaschen und die Reagenzientasche bleiben unberührt. Im Kampf und
-  solange ein Händler offen ist, sortiert nur das Spiel. Die Bank ist nicht betroffen.
+- **Taschen aufräumen** legt markierte Items auf die ersten Plätze (oben links), alle anderen folgen in der
+  Reihenfolge des Spiels. Beim Knopf in den Taschen wandern die Items direkt auf ihre endgültigen Plätze;
+  Reagenzien und Munition kommen weiterhin in die Reagenzientasche und den Köcher. Räumst du über das
+  Taschenmenü auf oder hast du einer Tasche einen Gegenstandstyp zugewiesen, sortiert zuerst das Spiel, danach
+  rücken die markierten Items nach vorn. Vom Aufräumen ausgenommene Taschen bleiben unberührt. Im Kampf,
+  solange ein Händler offen ist und wenn kein markiertes Item in den Taschen liegt, sortiert nur das Spiel.
+  Die Bank ist nicht betroffen.
 - Eine Markierung gilt für alle gleichen Items auf allen Charakteren des Accounts.
 - Verhindert wird nur der Verkauf an Händler, nicht Löschen, Handeln, Verschicken oder Versteigern.
 

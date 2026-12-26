@@ -70,11 +70,12 @@ unsellable**. The same menu then offers **Remove unsellable mark**.
 - Marked items also cannot be moved or used while the merchant is open.
 - **Sell All Junk Items** at the merchant is cancelled if a marked gray item would be sold with it. Bags
   you excluded from selling junk (bag menu) do not count.
-- **Clean Up Bags** puts marked items in the first slots (top left); the game sorts all others behind them
-  as usual. First the game sorts everything, a moment later the items move to their final slots. If you
-  assigned an item type to a bag, single items can end up in the neighboring bag. Bags excluded from cleanup,
-  profession bags and the reagent bag are left alone. In combat and while a merchant is open the
-  game sorts on its own. The bank is not affected.
+- **Clean Up Bags** puts marked items in the first slots (top left), all others follow in the order of the
+  game. With the button in the bags the items move directly to their final slots; reagents and ammunition
+  still go into the reagent bag and the quiver. If you clean up through the bag menu or assigned an item
+  type to a bag, the game sorts first and the marked items move to the front afterwards. Bags excluded from
+  cleanup stay untouched. In combat, while a merchant is open and if no marked item is in the bags, only the
+  game sorts. The bank is not affected.
 - A mark applies to all items of the same kind, on all characters of the account.
 - Only selling to merchants is prevented, not deleting, trading, mailing or auctioning.
 

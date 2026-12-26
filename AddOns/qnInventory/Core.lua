@@ -212,6 +212,8 @@ qnCore.RegisterSlash("QNINVENTORY", { "/qninv", "/qninventory" }, function(cmd, 
 		ShowGold()
 	elseif cmd == "delete" then
 		DeleteChar(rest)
+	elseif cmd == "sortcheck" then
+		ns.SortCheck()   -- developer: compares SortOrder.lua with the game
 	elseif VIEWS[cmd] then
 		ShowView(cmd, rest)
 	else
