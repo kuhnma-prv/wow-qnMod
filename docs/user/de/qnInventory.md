@@ -74,6 +74,10 @@ aufheben** an.
 - Markierte Items lassen sich bei offenem Händler auch nicht verschieben oder benutzen.
 - **Sämtlichen Plunder verkaufen** beim Händler wird abgebrochen, wenn dabei ein markiertes graues Item
   verkauft würde. Taschen, die du vom Plunderverkauf ausgenommen hast (Taschenmenü), zählen nicht.
+- **Taschen aufräumen** legt markierte Items auf die ersten Plätze (oben links); alle anderen sortiert das
+  Spiel wie gewohnt dahinter. Lagen sie noch nicht dort, wird sichtbar zweimal sortiert. Vom Aufräumen
+  ausgenommene Taschen, Berufstaschen und die Reagenzientasche bleiben unberührt. Im Kampf und
+  solange ein Händler offen ist, sortiert nur das Spiel. Die Bank ist nicht betroffen.
 - Eine Markierung gilt für alle gleichen Items auf allen Charakteren des Accounts.
 - Verhindert wird nur der Verkauf an Händler, nicht Löschen, Handeln, Verschicken oder Versteigern.
 
@@ -142,7 +146,11 @@ war; bis dahin erscheint er immer. Der Item-Tooltip zeigt immer alle Charaktere.
 
 ### Unverkäufliche Items
 
-Unterseite von qnInventory: listet alle als unverkäuflich markierten Items mit Symbol und Name; der
+Unterseite von qnInventory.
+
+- **Unverkäufliche Items beim Aufräumen der Taschen zuerst** – siehe oben. Standard: an.
+
+Darunter listet die Seite alle als unverkäuflich markierten Items mit Symbol und Name; der
 Tooltip zeigt das Item. **Entfernen** nimmt das Item aus der Liste, es ist dann wieder verkäuflich.
 Standard: leer.
 

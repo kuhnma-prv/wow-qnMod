@@ -1,5 +1,5 @@
 -- qnInventory: options page "Unsellable Items" - list of the items marked as unsellable
--- (Unsellable.lua) with a button to remove the mark.
+-- (Unsellable.lua) with a button to remove the mark; above it the option for sorting.
 
 local _, ns = ...
 local L = ns.L
@@ -7,7 +7,7 @@ local UI = qnCore.UI
 
 local ROW_HEIGHT, ICON_SIZE = 30, 24
 
-local page, empty
+local page, first, anchor, empty
 local rows = {}
 ns.unsellableRows = rows   -- for tests
 
@@ -29,7 +29,7 @@ end
 local function CreateRow(i)
 	local row = CreateFrame("Frame", nil, page.content)
 	row:SetHeight(ROW_HEIGHT)
-	row:SetPoint("TOPLEFT", rows[i - 1] or page.top, "BOTTOMLEFT", 0, i == 1 and -14 or 0)
+	row:SetPoint("TOPLEFT", rows[i - 1] or anchor, "BOTTOMLEFT", 0, i == 1 and -10 or 0)
 	row:SetPoint("RIGHT", page.content, "RIGHT", -16, 0)
 	UI.Stripe(row, i)
 
@@ -58,6 +58,7 @@ local function CreateRow(i)
 end
 
 local function Fill()
+	first:Refresh()
 	local list = SortedItems()
 	for i, item in ipairs(list) do
 		local row = rows[i] or CreateRow(i)
@@ -84,8 +85,18 @@ function ns.CreateUnsellablePage(category)
 	page.RefreshLater = qnCore.Debounce(page.Refresh)
 	ns.unsellablePage = page
 
+	first = UI.Checkbox(page.content, L["Unsellable items first when cleaning up bags"],
+		function() return ns.options.unsellableFirst end,
+		function(on) ns.options.unsellableFirst = on end,
+		L["\"Clean Up Bags\" puts the marked items in the first slots of your bags; the game sorts all others behind them as usual. Not in combat and not while a merchant is open."])
+	first:SetPoint("TOPLEFT", page.top, "BOTTOMLEFT", -4, -10)
+	ns.unsellableFirstCheckbox = first   -- for tests
+	anchor = CreateFrame("Frame", nil, page.content)
+	anchor:SetSize(1, 1)
+	anchor:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 4, 0)
+
 	empty = UI.Text(page.content, "GameFontDisable", L["No items are marked as unsellable."])
-	empty:SetPoint("TOPLEFT", page.top, "BOTTOMLEFT", 0, -20)
+	empty:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
 
 	ns.OnDataChanged(function(kind)
 		if kind == "unsellable" then
