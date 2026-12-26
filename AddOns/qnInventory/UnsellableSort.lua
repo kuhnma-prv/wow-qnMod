@@ -378,8 +378,10 @@ function CheckResult(list)
 		if wanted[i] ~= entry.key then wrong = wrong + 1 end
 		result[i] = ("%d:%d %s | %s"):format(entry.bag, entry.slot, entry.key, wanted[i])
 	end
-	qnInventoryDB.sortCheck = result   -- game | own order, read from the SavedVariables
-	ns.Print(("sortcheck: %d of %d slots differ, details in qnInventoryDB.sortCheck"):format(wrong, #list))   -- do not translate
+	-- game | own order per character, read from the SavedVariables
+	qnInventoryDB.sortChecks = qnInventoryDB.sortChecks or {}
+	qnInventoryDB.sortChecks[UnitGUID("player") or "?"] = result
+	ns.Print(("sortcheck: %d of %d slots differ, details in qnInventoryDB.sortChecks"):format(wrong, #list))   -- do not translate
 end
 
 function ns.SortCheck()
