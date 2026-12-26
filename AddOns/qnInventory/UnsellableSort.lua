@@ -9,6 +9,8 @@
 -- Front = first slots of the backpack (top left), then the next bags. Bags excluded from cleanup,
 -- profession bags and the reagent bag are left alone. Not in combat and not at a merchant (there
 -- the marked items are locked anyway and stay where they are).
+-- The client reports every locked item it leaves out ("Item is locked."); these messages are hidden
+-- while sorting, all other error messages are passed on.
 
 local _, ns = ...
 
@@ -16,6 +18,7 @@ local INTERVAL = 0.1   -- seconds between two checks
 local QUIET = 0.6      -- sorting counts as finished after this time without changes in the bags
 local TIMEOUT = 20
 local MAX_MOVES = 3    -- attempts for step 2
+local MERCHANT_MUTE = 2   -- seconds without the messages after a click at the merchant
 
 local phase            -- nil (idle), "game" (step 1), "front" (step 2), "rest" (step 3)
 local ticker
@@ -76,13 +79,37 @@ local function MoveToFront(list, count)
 	end
 end
 
+local LOCKED_TEXTS = { [ERR_ITEM_LOCKED] = true, [ERR_USE_LOCKED] = true }
+local muted = false   -- UIErrorsFrame does not receive the messages itself
+
+local function Mute(on)
+	if on and not muted and UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE") then
+		muted = true
+		UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+	elseif not on and muted then
+		muted = false
+		UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+	end
+end
+
+local function OnErrorMessage(_, messageType, message)
+	if muted and not LOCKED_TEXTS[ns.Plain(message, "")] then
+		UIErrorsFrame:TryDisplayMessage(messageType, message, RED_FONT_COLOR:GetRGB())
+	end
+end
+
+local function Hold(on)
+	Mute(on)
+	ns.HoldUnsellable(on)
+end
+
 local function Finish()
 	phase = nil
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
 	end
-	ns.HoldUnsellable(false)
+	Hold(false)
 end
 
 local function Enter(newPhase)
@@ -106,7 +133,7 @@ local function Tick()
 	if phase == "rest" or phase == "game" and AtFront(list, count) then
 		Finish()
 	elseif AtFront(list, count) then
-		ns.HoldUnsellable(true)
+		Hold(true)
 		Enter("rest")
 		C_Container.SortBags()
 	elseif moves < MAX_MOVES then
@@ -124,14 +151,24 @@ end
 
 -- Before Blizzard's button sorts: marked items that are already at the front stay there
 local function BeforeClick()
+	if ns.IsMerchantOpen() then
+		-- the marked items are locked there anyway: only hide the messages
+		Mute(true)
+		C_Timer.After(MERCHANT_MUTE, function()
+			if not phase then
+				Mute(false)
+			end
+		end)
+		return
+	end
 	if not Wanted() then return end
 	local list, count = Slots()
 	if count > 0 and AtFront(list, count) then
-		ns.HoldUnsellable(true)
+		Hold(true)
 		-- in case the click does not sort
 		C_Timer.After(QUIET, function()
 			if not phase then
-				ns.HoldUnsellable(false)
+				Hold(false)
 			end
 		end)
 	end
@@ -152,6 +189,7 @@ function ns.InitUnsellableSort()
 		lastChange = GetTime()
 	end)
 	ns.events.Register("PLAYER_LOGOUT", Finish)
+	ns.events.Register("UI_ERROR_MESSAGE", OnErrorMessage)
 	BagItemAutoSortButton:HookScript("PreClick", BeforeClick)
 	hooksecurefunc(C_Container, "SortBags", OnSortBags)
 end

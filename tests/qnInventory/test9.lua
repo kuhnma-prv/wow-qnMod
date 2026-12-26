@@ -67,6 +67,24 @@ C_Container.SortBags = function()
 	for i, key in ipairs(free) do QN_ITEMS_AT[key] = list[i] end
 	FireEvent("BAG_UPDATE", 0)
 end
+-- the client reports locked items while sorting; ERRORS = what the player sees
+local ERRORS = {}
+UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+function UIErrorsFrame:TryDisplayMessage(_, message) ERRORS[#ERRORS + 1] = message end
+UIErrorsFrame:SetScript("OnEvent", function(self, _, messageType, message) self:TryDisplayMessage(messageType, message) end)
+local gameSort = C_Container.SortBags
+C_Container.SortBags = function()
+	if next(QN_LOCKS) then
+		FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
+		FireEvent("UI_ERROR_MESSAGE", 2, "other")
+	end
+	gameSort()
+end
+local function Seen(what)
+	local seen = table.concat(ERRORS, ",")
+	wipe(ERRORS)
+	Check(seen == "other", what .. ": only the other message is shown, once: " .. seen)
+end
 local button = BagItemAutoSortButton
 button:SetScript("OnClick", function() C_Container.SortBags() end)
 
@@ -92,12 +110,17 @@ Fill(300, 900, 100, 500, 200)
 Click()
 Check(Order(6) == "500 900 100 200 300 -", "marked items first, the others sorted: " .. Order(6))
 Check(sorts == 2 and moved == 2, "sorted twice, two swaps")
+Seen("two passes")
 Check(next(QN_LOCKS) == nil, "locks released")
 
 QN_ITEMS_AT["0:3"], QN_ITEMS_AT["1:1"] = QN_ITEMS_AT["1:1"], QN_ITEMS_AT["0:3"]
 Click()
 Check(Order(6) == "500 900 100 200 300 -", "sorted again: " .. Order(6))
 Check(sorts == 1 and moved == 0, "one pass is enough while the marked items are at the front")
+Seen("one pass")
+FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
+Check(#ERRORS == 1, "message shown again after sorting")
+wipe(ERRORS)
 Check(next(QN_LOCKS) == nil, "locks released again")
 
 -- bag menu: SortBags without the button
@@ -127,9 +150,11 @@ QN_COMBAT = true
 GameOnly("combat")
 QN_COMBAT = false
 Fill(300, 900, 100, 500, 200)
+wipe(ERRORS)   -- messages of the steps before
 FireEvent("MERCHANT_SHOW")
 Click()
 Check(sorts == 1 and moved == 0 and Order(5) == "100 900 200 500 300", "merchant: marked items stay where they are: " .. Order(5))
+Seen("merchant")
 FireEvent("MERCHANT_CLOSED")
 Check(next(QN_LOCKS) == nil, "merchant closed: locks released")
 Fill(300, 100, 200)
