@@ -75,8 +75,8 @@ aufheben** an.
 - **Sämtlichen Plunder verkaufen** beim Händler wird abgebrochen, wenn dabei ein markiertes graues Item
   verkauft würde. Taschen, die du vom Plunderverkauf ausgenommen hast (Taschenmenü), zählen nicht.
 - **Taschen aufräumen** legt markierte Items auf die ersten Plätze (oben links), alle anderen folgen in der
-  Reihenfolge des Spiels. Beim Knopf in den Taschen wandern die Items direkt auf ihre endgültigen Plätze;
-  Reagenzien und Munition kommen weiterhin in die Reagenzientasche und den Köcher. Räumst du über das
+  Reihenfolge des Spiels. Beim Knopf in den Taschen erscheint die fertige Reihenfolge sofort; bis die Items
+  wirklich dort angekommen sind (einen Moment), reagieren die Plätze nicht auf Klicks. Reagenzien und Munition kommen weiterhin in die Reagenzientasche und den Köcher. Räumst du über das
   Taschenmenü auf oder hast du einer Tasche einen Gegenstandstyp zugewiesen, sortiert zuerst das Spiel, danach
   rücken die markierten Items nach vorn. Vom Aufräumen ausgenommene Taschen bleiben unberührt. Im Kampf,
   solange ein Händler offen ist und wenn kein markiertes Item in den Taschen liegt, sortiert nur das Spiel.

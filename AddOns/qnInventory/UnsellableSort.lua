@@ -2,7 +2,9 @@
 -- The game sorts in the client (C_Container.SortBags) without a setting for the order, and with locked
 -- items it does not sort reliably (seen in game). Two ways:
 --   Own sorting (Blizzard's button): the final layout is calculated from the game's order
---     (SortOrder.lua), partial stacks are merged, then the items swap directly to their final slots.
+--     (SortOrder.lua, marked items first), partial stacks are merged, then the items swap to their
+--     final slots. An addon can only swap single items and some need a stop on the way; the bags
+--     therefore show the final layout from the start (SortPreview.lua).
 --   Correction (bag menu, other addons, or if the own sorting is not possible): the game sorts
 --     everything, the marked items swap to the front afterwards.
 -- Every cycle of the permutation is split into two rounds of swaps that do not overlap, so two rounds
@@ -111,7 +113,7 @@ local function TargetAfterGame(list)
 end
 
 -- Own sorting (entries with data): special bags take the first items that fit, the normal bags the
--- rest without gaps
+-- rest without gaps. Second return: the same with the entries instead of the keys (nil = empty)
 local function TargetOwn(list, ignoreMarks)
 	local items = {}
 	for _, entry in ipairs(list) do
@@ -124,14 +126,14 @@ local function TargetOwn(list, ignoreMarks)
 		if a.marked ~= b.marked then return a.marked end
 		return ns.SortsBefore(a, b)
 	end)
-	local wanted = {}
+	local wanted, entries = {}, {}
 	local function Fill(special)
 		for i, slot in ipairs(list) do
 			if (slot.special ~= nil) == special then
 				wanted[i] = EMPTY
 				for n, entry in ipairs(items) do
 					if Fits(slot.special, entry) then
-						wanted[i] = entry.key
+						wanted[i], entries[i] = entry.key, entry
 						table.remove(items, n)
 						break
 					end
@@ -141,7 +143,7 @@ local function TargetOwn(list, ignoreMarks)
 	end
 	Fill(true)
 	Fill(false)
-	return wanted
+	return wanted, entries
 end
 
 ---------------------------------------------------------------------------
@@ -263,6 +265,29 @@ local function Merges(list)
 	return merges
 end
 
+-- Shows the result of the own sorting in the open bags (list is changed)
+local function Preview(list)
+	for _ = 1, MAX_MERGES do
+		for _, merge in ipairs(Merges(list)) do
+			local from, to = list[merge[1]], list[merge[2]]
+			local n = math.min(to.data.maxStack - to.count, from.count)
+			to.count, from.count = to.count + n, from.count - n
+			to.key = to.link .. "#" .. to.count
+			from.key = from.link .. "#" .. from.count
+			if from.count == 0 then
+				from.id, from.key = nil, EMPTY
+			end
+		end
+	end
+	local _, entries = TargetOwn(list)
+	local layout = {}
+	for i, slot in ipairs(list) do
+		layout[slot.bag] = layout[slot.bag] or {}
+		layout[slot.bag][slot.slot] = entries[i] and { entries[i].link, entries[i].count } or false
+	end
+	ns.ShowSortPreview(layout)
+end
+
 local function Move(a, b)
 	-- from an empty slot nothing can be picked up; same item in different stack sizes: the larger stack
 	-- onto the smaller one fills it up, which has the same result as swapping
@@ -280,6 +305,7 @@ end
 
 local function Finish()
 	phase, target = nil, nil
+	ns.HideSortPreview()
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
@@ -339,6 +365,7 @@ end
 
 -- again while running: start over
 local function Start(newPhase)
+	ns.HideSortPreview()
 	phase, target = newPhase, nil
 	started, rounds = GetTime(), 0
 	lastChange = newPhase == "merge" and 0 or started   -- the own sorting begins at once
@@ -351,12 +378,12 @@ local function OnSortBags()
 	Start("game")
 end
 
--- Own sorting possible? Otherwise the game sorts.
+-- Slots with data if the own sorting is possible, otherwise nil: the game sorts
 local function CanSortOwn()
-	if not ns.options.unsellableFirst or Blocked() then return false end
+	if not ns.options.unsellableFirst or Blocked() then return end
 	for bag = Enum.BagIndex.Backpack + 1, Constants.InventoryConstants.NumBagSlots do
 		for _, name in ipairs(TYPE_FLAGS) do
-			if C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags[name]) then return false end
+			if C_Container.GetBagSlotFlag(bag, Enum.BagSlotFlags[name]) then return end
 		end
 	end
 	local list = Slots(true)
@@ -364,7 +391,7 @@ local function CanSortOwn()
 	for _, entry in ipairs(list) do
 		marked = marked or (entry.id ~= nil and ns.IsUnsellable(entry.id))
 	end
-	return marked and AddData(list)
+	return marked and AddData(list) and list or nil
 end
 
 ---------------------------------------------------------------------------
@@ -436,9 +463,11 @@ function ns.InitUnsellableSort()
 	local blizzardClick = button:GetScript("OnClick")
 	button:HookScript("PreClick", BeforeClick)
 	button:SetScript("OnClick", function(...)
-		if CanSortOwn() then
+		local list = CanSortOwn()
+		if list then
 			PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
 			Start("merge")
+			Preview(list)
 		else
 			blizzardClick(...)
 		end

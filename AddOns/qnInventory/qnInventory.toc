@@ -33,6 +33,7 @@ ViewMail.lua
 Unsellable.lua
 UnsellableSign.lua
 SortOrder.lua
+SortPreview.lua
 UnsellableSort.lua
 UnsellablePage.lua
 Options.lua
