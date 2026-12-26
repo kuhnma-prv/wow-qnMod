@@ -204,7 +204,8 @@ function Frame:GetClampRectInsets() local c = self._clampInsets if c then return
 function Frame:SetBackdrop(b) self._backdrop = b end
 function Frame:SetBackdropColor(r, g, b, a) self._bdColor = { r, g, b, a or 1 } end
 function Frame:SetBackdropBorderColor(r, g, b, a) self._bdBorder = { r, g, b, a or 1 } end
-function Frame:GetID() return 0 end
+function Frame:SetID(id) self._id = id end
+function Frame:GetID() return self._id or 0 end
 function Frame:GetChecked() return self._checked end
 function Frame:SetChecked(v) self._checked = v end
 function Frame:GetText() return self._text or (self._kind == "EditBox" and "" or nil) end
@@ -558,6 +559,7 @@ Enum.BagIndex.ReagentBag = 5
 
 -- qnInventory needs: Blizzard's windows that receive the view header bars
 ContainerFrameCombinedBags = NewFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+ContainerFrameCombinedBags.EnumerateValidItems = function() return ipairs({}) end
 BankFrame = NewFrame("Frame", "BankFrame", UIParent)
 MailFrame = NewFrame("Frame", "MailFrame", UIParent)
 -- replica windows of qnInventory (grid layout, nine slice, money frame)

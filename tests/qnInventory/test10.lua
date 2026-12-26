@@ -204,6 +204,40 @@ Click()
 Check(Order(0) == "6948 4306x20 4306x20 4306x5 2592x9", "stacks merged: " .. Order(0))
 Check(bad == 0, "stacks: no refused move")
 
+-- open bag: shows the final layout from the click on, Blizzard's slots are restored afterwards
+Bags(4)
+BAGS[0][1], BAGS[0][2], BAGS[0][3] = { 4306, 13 }, { 4306, 9 }, { 6948, 1 }
+local buttons = {}
+for slot = 1, 4 do
+	local b = CreateFrame("Button")
+	b.GetBagID = function() return 0 end
+	b:SetID(slot)
+	b:SetAlpha(slot == 2 and 0.5 or 1)
+	buttons[slot] = b
+end
+ContainerFrameCombinedBags.EnumerateValidItems = function() return ipairs(buttons) end
+ContainerFrameCombinedBags:Show()
+local function Covers()
+	local t = {}
+	for i, c in ipairs(inv.sortCovers) do t[i] = c:IsShown() and (c.link or "-") or "hidden" end
+	return table.concat(t, " ")
+end
+button:GetScript("OnClick")(button)
+Check(Covers() == "item:6948 item:4306 item:4306 -", "preview: final layout at once: " .. Covers())
+Check(buttons[1]:GetAlpha() == 0 and buttons[4]:GetAlpha() == 0, "preview: Blizzard's slots transparent")
+Wait()
+Check(Order(0) == "6948 4306x20 4306x2", "preview: the bags reach the shown layout: " .. Order(0))
+Check(Covers() == "hidden hidden hidden hidden", "preview: gone after sorting")
+Check(buttons[1]:GetAlpha() == 1 and buttons[2]:GetAlpha() == 0.5, "preview: Blizzard's slots restored")
+BAGS[0][1], BAGS[0][3] = BAGS[0][3], BAGS[0][1]
+button:GetScript("OnClick")(button)
+Check(buttons[1]:GetAlpha() == 0, "preview: shown again")
+QN_COMBAT = true
+Wait()
+QN_COMBAT = false
+Check(buttons[1]:GetAlpha() == 1 and Covers() == "hidden hidden hidden hidden", "preview: gone when combat begins")
+ContainerFrameCombinedBags:Hide()
+
 -- reagent bag and quiver, all bags full: reagents and arrows move there, nothing else
 Bags(14, 6, 0, 0, 4, 8)
 local reagents = { 11135, 11137, 11134, 11084, 11082, 11083, 10978, 10998 }

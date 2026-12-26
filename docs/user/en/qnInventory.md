@@ -71,7 +71,8 @@ unsellable**. The same menu then offers **Remove unsellable mark**.
 - **Sell All Junk Items** at the merchant is cancelled if a marked gray item would be sold with it. Bags
   you excluded from selling junk (bag menu) do not count.
 - **Clean Up Bags** puts marked items in the first slots (top left), all others follow in the order of the
-  game. With the button in the bags the items move directly to their final slots; reagents and ammunition
+  game. With the button in the bags the final order appears at once; until the items have
+  really arrived there (a moment), the slots do not react to clicks. Reagents and ammunition
   still go into the reagent bag and the quiver. If you clean up through the bag menu or assigned an item
   type to a bag, the game sorts first and the marked items move to the front afterwards. Bags excluded from
   cleanup stay untouched. In combat, while a merchant is open and if no marked item is in the bags, only the
