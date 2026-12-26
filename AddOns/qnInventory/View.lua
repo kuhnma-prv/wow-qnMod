@@ -260,6 +260,7 @@ end
 function ns.SetItem(b, entry)
 	local link = entry and entry[1]
 	b.link = link
+	ns.UpdateUnsellableSign(b, link and tonumber(link:match("item:(%d+)")))
 	if link then
 		SetItemButtonTexture(b, C_Item.GetItemIconByID(link))
 		SetItemButtonCount(b, entry[2])

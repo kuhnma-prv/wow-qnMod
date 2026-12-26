@@ -66,6 +66,8 @@ Charakter noch nichts erfasst, steht ein Hinweis im Fenster.
 und **Als unverkäuflich markieren** wählen. Dasselbe Menü bietet danach **Markierung „unverkäuflich“
 aufheben** an.
 
+- Markierte Items tragen oben rechts ein kleines **Halteverbotsschild** (blaue Scheibe, roter Ring, roter
+  Diagonalstrich): in den Taschen, der Bank, der Ausrüstung und den Ansichten von qnInventory.
 - Solange ein Händler offen ist, sind markierte Items gesperrt (ausgegraut): Weder ein Rechtsklick noch
   das Ziehen auf den Händler verkauft sie. Eine Meldung nennt den Grund. Nach dem Schließen des Händlers
   sind sie wieder frei.

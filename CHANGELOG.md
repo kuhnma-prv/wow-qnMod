@@ -14,7 +14,7 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 ### Added
 
 - **qnInventory 0.4.0:** items can be marked as unsellable with Alt-right-click in the bags or on the
-  equipment; they are locked while a merchant is open and cannot be sold. The new options page
+  equipment; they show a small no-stopping sign, are locked while a merchant is open and cannot be sold. The new options page
   "Unsellable Items" lists them and removes marks.
 - **qnViewPort 0.1.11:** the Titan Panel page shows a red hint "Turned off in Titan" next to a bar that is
   placed on a monitor but not turned on in Titan (so it is not displayed).

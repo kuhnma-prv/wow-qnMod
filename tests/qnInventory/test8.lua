@@ -101,4 +101,45 @@ Check(qnInventoryDB.unsellable[200] == nil and rows[1].itemID == 100 and not row
 rows[1].remove:GetScript("OnClick")(rows[1].remove)
 Check(next(qnInventoryDB.unsellable) == nil and not rows[1]:IsShown(), "list empty")
 
+-- Sign on the slots
+local function Signed(button)
+	local sign = inv.unsellableSigns[button]
+	return sign ~= nil and sign:IsShown()
+end
+local function Slot(id)
+	local b = CreateFrame("Button")
+	b.GetID = function() return id end
+	b.GetBagID = function() return 0 end
+	return b
+end
+local bagSlots = { Slot(1), Slot(3), Slot(9) }
+ContainerFrameCombinedBags.EnumerateValidItems = function() return ipairs(bagSlots) end
+inv.SetUnsellable(100, true)
+ContainerFrameCombinedBags:UpdateItems()
+Check(Signed(bagSlots[1]) and not Signed(bagSlots[2]) and not Signed(bagSlots[3]), "bags: sign only on the marked item")
+inv.SetUnsellable(200, true)
+Check(Signed(bagSlots[2]), "sign appears at once when marking")
+QN_ITEMS_AT["0:1"] = nil
+ContainerFrameCombinedBags:UpdateItems()
+Check(not Signed(bagSlots[1]), "no sign on a slot that became empty")
+inv.SetUnsellable(200, false)
+Check(not Signed(bagSlots[2]), "sign disappears at once when removing the mark")
+
+GetInventoryItemID = function(_, slot) return (slot == 16 or slot == 31) and 100 or nil end
+local weaponSlot, bagBar = Slot(16), Slot(31)
+PaperDollItemSlotButton_Update(weaponSlot)
+PaperDollItemSlotButton_Update(bagBar)
+Check(Signed(weaponSlot) and not Signed(bagBar), "equipment: sign on the equipped item, not on bag slots")
+
+local bankSlot = CreateFrame("Button")
+bankSlot.GetBankTabID, bankSlot.GetContainerSlotID = function() return 0 end, function() return 2 end
+BankPanelItemButtonMixin.Refresh(bankSlot)
+Check(Signed(bankSlot), "bank: sign on the marked item")
+
+local own = inv.CreateItemButton(UIParent)
+inv.SetItem(own, { "|cffffffff|Hitem:100::|h[A]|h|r", 1 })
+Check(Signed(own), "views: sign on the marked item")
+inv.SetItem(own, nil)
+Check(not Signed(own), "views: no sign on an empty slot")
+
 print(FAILS and ("FAILED: " .. FAILS) or "all checks passed")

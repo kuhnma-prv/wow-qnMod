@@ -63,6 +63,8 @@ yet for the character.
 **Alt-right-click** an item in your bags or equipment (also in the open bank) and choose **Mark as
 unsellable**. The same menu then offers **Remove unsellable mark**.
 
+- Marked items carry a small **no-stopping sign** (blue disk, red ring, red diagonal bar) in the top right
+  corner: in the bags, the bank, on the equipment and in the views of qnInventory.
 - While a merchant is open, marked items are locked (grayed out): neither right-clicking nor dragging
   them onto the merchant sells them. A message tells you why. Closing the merchant releases them.
 - Marked items also cannot be moved or used while the merchant is open.

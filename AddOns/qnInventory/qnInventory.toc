@@ -31,6 +31,7 @@ ViewBags.lua
 ViewBank.lua
 ViewMail.lua
 Unsellable.lua
+UnsellableSign.lua
 UnsellablePage.lua
 Options.lua
 Titan.lua
