@@ -484,6 +484,14 @@ QN_MACRO_CALLS = {}
 function HasAction() return false end
 function GetNumShapeshiftForms() return 0 end
 function PlaySound() end
+bit = bit or { band = function(a, b)
+	local r, v = 0, 1
+	while a > 0 and b > 0 do
+		if a % 2 == 1 and b % 2 == 1 then r = r + v end
+		a, b, v = math.floor(a / 2), math.floor(b / 2), v * 2
+	end
+	return r
+end }
 TooltipDataProcessor = { AddTooltipPostCall = nop, AllTypes = 'ALL' }
 function SendMail() end
 function GetInboxNumItems() return 0, 0 end
@@ -608,7 +616,7 @@ RED_FONT_COLOR = RED_FONT_COLOR or { GetRGB = function() return 1, 0.1, 0.1 end 
 function UIErrorsFrame:AddExternalErrorMessage(text) LAST_ERROR = text end
 INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED = 1, 19
 Enum.ItemQuality = Enum.ItemQuality or { Poor = 0, Common = 1 }
-Enum.BagSlotFlags = { DisableAutoSort = 1, ExcludeJunkSell = 64 }
+Enum.BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ClassProfessionGoods = 8, ClassJunk = 16, ClassQuestItems = 32, ExcludeJunkSell = 64, ClassReagents = 128, ExpansionCurrent = 256, ExpansionLegacy = 512 }
 VALID.ITEM_UNLOCKED = true   -- ContainerDocumentation (qnInventory)
 
 -- qnBuffMod needs
@@ -1575,7 +1583,7 @@ end
 -- (scenarios set QN_LOOT = { { item = id, n = count, source = guid }, ... }, QN_POS = { x, y },
 -- QN_FACING, QN_ITEMCLASS[id] = { classID, subClassID })
 Enum.LootSlotType = { None = 0, Item = 1, Money = 2, Currency = 3 }
-Enum.ItemClass = Enum.ItemClass or { Tradegoods = 7 }
+Enum.ItemClass = Enum.ItemClass or { Consumable = 0, Weapon = 2, Armor = 4, Tradegoods = 7 }
 QN_LOOT = {}
 function GetNumLootItems() return #QN_LOOT end
 function GetLootSlotType(i) local l = QN_LOOT[i] if not l then return 0 end return l.item and 1 or 2 end
