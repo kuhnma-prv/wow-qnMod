@@ -1,5 +1,6 @@
 -- Scenario 7: qnInventory 0.3.5 - the views expose their window (view.frame): Toggle closes an
 -- open view of the same character, showing your own bags hides the view of another character
+-- while Blizzard's bags are open (closed: scenario 11)
 
 LoadAddon("qnCore")
 local inv = LoadAddon("qnInventory")
@@ -23,6 +24,8 @@ Check(not frame:IsShown(), "Toggle closes the open view of the same character")
 inv.Toggle("bags", key)
 Check(frame:IsShown(), "Toggle opens it again")
 
+-- own bags while Blizzard's bags are open: those are the own bags, the view goes away
+OPEN[0] = true
 inv.Show("bags", inv.PlayerKey())
 Check(not frame:IsShown(), "own bags hide the view of the other character")
 

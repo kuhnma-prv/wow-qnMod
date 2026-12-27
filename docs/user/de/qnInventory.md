@@ -42,11 +42,15 @@ an einen Charakter, dessen Briefkasten nie geöffnet wurde). Items per Nachnahme
 Fenstern von qnInventory hängt eine Leiste mit einer Charakterauswahl und Knöpfen für die beiden
 anderen Ansichten (**Taschen**, **Bank**, **Post**).
 
-- **Taschen** – deine eigenen Taschen öffnen sich in Blizzards Fenster; die Taschen anderer
-  Charaktere in einem Nachbau des **Kombinierten Rucksacks** mit ihrem Gold unten. Reagenzientasche
-  und Schlüsselbund erscheinen nicht (Blizzards kombinierter Rucksack zeigt sie auch nicht). Die
-  Plätze haben dieselbe Reihenfolge wie in Blizzards Fenster: zuerst der Rucksack, die Plätze
-  aufsteigend, beginnend unten rechts.
+- **Taschen** – ein Nachbau des **Kombinierten Rucksacks** mit dem gespeicherten Inhalt und dem
+  Gold unten. Reagenzientasche und Schlüsselbund erscheinen nicht (Blizzards kombinierter Rucksack
+  zeigt sie auch nicht). Die Plätze haben dieselbe Reihenfolge wie in Blizzards Fenster: zuerst
+  der Rucksack, die Plätze aufsteigend, beginnend unten rechts.
+  Deine eigenen Taschen sind Blizzards Fenster: qnInventory öffnet oder schließt es nie (das würde
+  danach das Benutzen von Items aus den Taschen blockieren). Solange
+  deine Taschen zu sind, zeigt die Ansicht ihren gespeicherten Inhalt mit der Zeile **Gespeicherter
+  Inhalt. Öffne deine Taschen, um Items zu benutzen.**; sobald du deine Taschen öffnest, ersetzen
+  sie die Ansicht. Solange sie offen sind, bewirkt **Taschen** für den eigenen Charakter nichts.
 - **Bank** – der zuletzt gespeicherte Stand der Bank jedes Charakters, auch des eingeloggten fern
   der Bank: alle Fächer, Seitenreiter rechts, Taschenplätze und der Preis des nächsten Fachs.
   Sortieren und Kaufen sind hier gesperrt (geht nur beim Bankier).

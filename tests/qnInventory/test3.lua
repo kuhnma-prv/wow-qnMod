@@ -96,10 +96,15 @@ Check(entries[3][2]:find("Fernling-Nachbar Realm", 1, true) ~= nil, "connected r
 local char, name, realm = inv.CharFromKey(entries[2][1])
 Check(char == twin and name == "Zwilling" and realm == "Realm", "key resolved")
 
+-- Blizzard's bags are never opened from addon code (taint, scenario 11): the view shows the
+-- stored contents instead
 LOG = {}
 inv.Toggle("bags")
-Check(table.concat(LOG, ";") == "ToggleAllBags(nil)", "own bags: Blizzard's window: " .. table.concat(LOG, ";"))
-LOG = {}
+local bagsView = _G.qnInventoryBagsFrame
+Check(#LOG == 0, "own bags: no bag function of Blizzard called: " .. table.concat(LOG, ";"))
+Check(bagsView and bagsView:IsShown(), "own bags: the view shows the stored contents")
+inv.Toggle("bags")
+Check(not bagsView:IsShown(), "second Toggle closes the view")
 inv.Show("bags", inv.PlayerKey())
-Check(table.concat(LOG, ";"):find("OpenAllBags", 1, true) ~= nil, "selecting the own character opens Blizzard's bags")
+Check(#LOG == 0 and bagsView:IsShown(), "selecting the own character shows the view: " .. table.concat(LOG, ";"))
 print(FAILS and ("FAILED: " .. FAILS) or "all checks passed")

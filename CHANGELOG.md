@@ -28,6 +28,10 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 
 ### Fixed
 
+- **qnInventory 0.5.1:** using an item from your bags no longer fails with "qnInventory was blocked":
+  the views (buttons of the bar, character dropdown, Titan plugin, `/qninv bags`) no longer open or
+  close Blizzard's bags. While your bags are closed, the bags view shows their stored contents instead.
+
 - **qnViewPort 0.1.12:** context menus (e.g. on a character name in the chat) near the edge of a monitor
   are now moved completely into that monitor; before, they could stick out on the second monitor.
 
