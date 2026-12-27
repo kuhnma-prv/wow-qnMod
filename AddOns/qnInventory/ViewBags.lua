@@ -1,7 +1,9 @@
--- qnInventory: bags view of another character, recreated like Blizzard's combined
+-- qnInventory: bags view of a character, recreated like Blizzard's combined
 -- bags (ContainerFrameCombinedBags): 10 columns, slots from bottom right to top left,
 -- backpack at the bottom, gold below. Blizzard does not show the reagent bag and keyring there,
 -- so neither do we.
+-- For the logged-in character it shows the stored contents while Blizzard's bags are closed
+-- (View.lua never opens them); a hint line says that items are used from the real bags.
 
 local _, ns = ...
 
@@ -9,11 +11,12 @@ local L = ns.L
 
 local COLUMNS, SPACING, BUTTON_SIZE = 10, 5, 37
 local PADDING_WIDTH, PADDING_HEIGHT = 15, 75
+local HINT_HEIGHT = 14   -- extra height for the hint line between search box and slots
 
 local view = {}
 ns.RegisterView("bags", view)
 
-local frame, money, notice, search
+local frame, money, notice, search, hint
 local buttons = {}   -- button pool; the first `shown` are in use
 local shown = 0
 
@@ -57,11 +60,21 @@ local function Create()
 	notice = ns.CreateNotice(frame)
 	notice:SetText(L["This character's bags have not been recorded yet. Logging in with it once is enough."])
 
+	-- only for the logged-in character (Refresh)
+	hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	hint:SetPoint("TOPLEFT", 12, -61)
+	hint:SetPoint("RIGHT", -12, 0)
+	hint:SetJustifyH("LEFT")
+	hint:SetText(L["Stored contents. Open your bags to use items."])
+	hint:Hide()
+	frame.Hint = hint
+
 	ns.AttachHeader(frame, "bags")
 end
 
 -- Left of Blizzard's bags while they are open (they are not closed: that would run Blizzard's
--- code tainted), otherwise at their default position
+-- code tainted), otherwise at their default position (always so for the logged-in character:
+-- its view is only shown while Blizzard's bags are closed)
 local function Place()
 	local live = ContainerFrameCombinedBags
 	frame:ClearAllPoints()
@@ -96,6 +109,8 @@ function view:Refresh()
 		buttons[i]:Hide()
 	end
 	notice:SetShown(not containers)
+	local own = self.key == ns.PlayerKey()
+	hint:SetShown(own)
 
 	MoneyFrame_Update(money, char and char.money or 0)
 	local list = ShownButtons()
@@ -108,6 +123,9 @@ function view:Refresh()
 	local rows = math.max(math.ceil(shown / COLUMNS), 3)
 	local width = COLUMNS * BUTTON_SIZE + (COLUMNS - 1) * SPACING + PADDING_WIDTH
 	local height = rows * BUTTON_SIZE + (rows - 1) * SPACING + PADDING_HEIGHT + money:GetHeight() + 12
+	if own then
+		height = height + HINT_HEIGHT
+	end
 	frame:SetSize(width, height)
 	NineSliceUtil.UpdateCornerCropping(frame, height)
 	search.Apply()

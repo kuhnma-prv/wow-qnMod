@@ -25,6 +25,7 @@ L["Bags/Bank/Mail"] = "Taschen/Bank/Post"
 
 -- ViewBags.lua, ViewBank.lua, ViewMail.lua
 L["This character's bags have not been recorded yet. Logging in with it once is enough."] = "Die Taschen dieses Charakters sind noch nicht erfasst. Einmal mit ihm einloggen genügt."
+L["Stored contents. Open your bags to use items."] = "Gespeicherter Inhalt. Öffne deine Taschen, um Items zu benutzen."
 L["This character's bank has not been recorded yet. Opening the bank with it once is enough."] = "Die Bank dieses Charakters ist noch nicht erfasst. Einmal mit ihm die Bank öffnen genügt."
 L["Sorting is only possible at a banker."] = "Sortieren geht nur beim Bankier."
 L["Purchasing is only possible at a banker."] = "Kaufen geht nur beim Bankier."

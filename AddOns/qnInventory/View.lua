@@ -6,8 +6,9 @@
 --
 -- Above every window (also above Blizzard's bags, bank and mailbox) hangs a bar with the
 -- character selection and buttons for the respective other views. The logged-in character's
--- bags are always shown in Blizzard's window; bank and mail are shown in the view so they are
--- reachable away from the bank and mailbox too.
+-- bags are Blizzard's window while that is open; while it is closed the bags view shows their
+-- stored contents (see ns.Show). Bank and mail are shown in the view so they are reachable away
+-- from the bank and mailbox too.
 
 local _, ns = ...
 
@@ -79,17 +80,17 @@ local function RefreshHeaders()
 	end
 end
 
--- Shows the view kind for key (default: selected character). Bags of the logged-in
--- character: Blizzard's window.
+-- Shows the view kind for key (default: selected character).
+-- Bags of the logged-in character: Blizzard's window while it is open, otherwise the view with
+-- the stored contents. Blizzard's bag functions (OpenAllBags, ToggleAllBags, CloseAllBags ...)
+-- are never called from here: called from addon code they run tainted, the item buttons they
+-- set up carry tainted fields and using an item from the bags is blocked afterwards
+-- ("qnInventory was blocked"). Only the player opens and closes Blizzard's bags.
 function ns.Show(kind, key)
 	selected = key or selected or ns.PlayerKey()
 	local view = views[kind]
-	if kind == "bags" and selected == ns.PlayerKey() then
+	if kind == "bags" and selected == ns.PlayerKey() and IsAnyBagOpen() then
 		if view.frame then view.frame:Hide() end
-		-- only when none is open: Blizzard's code runs tainted when called from here
-		if not IsAnyBagOpen() then
-			OpenAllBags()
-		end
 	else
 		view:Show(selected)
 	end
@@ -100,19 +101,7 @@ end
 function ns.Toggle(kind, key)
 	local view = views[kind]
 	key = key or selected or ns.PlayerKey()
-	if kind == "bags" and key == ns.PlayerKey() then
-		selected = key
-		if view.frame and view.frame:IsShown() then
-			-- the view of another character is replaced by Blizzard's bags (already open or not)
-			view.frame:Hide()
-			if not IsAnyBagOpen() then
-				ToggleAllBags()
-			end
-		else
-			ToggleAllBags()
-		end
-		RefreshHeaders()
-	elseif view.frame and view.frame:IsShown() and view.key == key then
+	if view.frame and view.frame:IsShown() and view.key == key then
 		view.frame:Hide()
 	else
 		ns.Show(kind, key)
@@ -311,7 +300,8 @@ function ns.InitViews()
 		end
 	end)
 	ns.AttachHeader(ContainerFrameCombinedBags, "bags", true)
-	-- Blizzard's bags replace the bags view at the same position
+	-- Blizzard's bags replace the bags view at the same position (also the one that shows the
+	-- stored contents of the logged-in character)
 	ContainerFrameCombinedBags:HookScript("OnShow", function()
 		local frame = views.bags.frame
 		if frame then frame:Hide() end
