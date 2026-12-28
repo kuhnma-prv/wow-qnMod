@@ -82,9 +82,12 @@ aufheben** an.
   Reihenfolge des Spiels. Beim Knopf in den Taschen erscheint die fertige Reihenfolge sofort; bis die Items
   wirklich dort angekommen sind (einen Moment), reagieren die Plätze nicht auf Klicks. Reagenzien und Munition kommen weiterhin in die Reagenzientasche und den Köcher. Räumst du über das
   Taschenmenü auf oder hast du einer Tasche einen Gegenstandstyp zugewiesen, sortiert zuerst das Spiel, danach
-  rücken die markierten Items nach vorn. Vom Aufräumen ausgenommene Taschen bleiben unberührt. Im Kampf,
-  solange ein Händler offen ist und wenn kein markiertes Item in den Taschen liegt, sortiert nur das Spiel.
-  Die Bank ist nicht betroffen.
+  rücken die markierten Items nach vorn. Vom Aufräumen ausgenommene Taschen bleiben unberührt. Im Kampf
+  und wenn kein markiertes Item in den Taschen liegt, sortiert nur das Spiel. Die Bank ist nicht betroffen.
+- Aufräumen geht auch bei offenem Händler: Für den Moment des Sortierens werden die markierten Items in den
+  sortierten Taschen entsperrt (gesperrte Items lassen sich nicht verschieben) und danach wieder gesperrt.
+  Währenddessen reagieren die Plätze der Taschen nicht auf Klicks, damit nichts versehentlich verkauft wird.
+  Markierte Ausrüstung bleibt gesperrt.
 - Eine Markierung gilt für alle gleichen Items auf allen Charakteren des Accounts.
 - Verhindert wird nur der Verkauf an Händler, nicht Löschen, Handeln, Verschicken oder Versteigern.
 

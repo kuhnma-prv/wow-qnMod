@@ -88,7 +88,7 @@ function ns.CreateUnsellablePage(category)
 	first = UI.Checkbox(page.content, L["Unsellable items first when cleaning up bags"],
 		function() return ns.options.unsellableFirst end,
 		function(on) ns.options.unsellableFirst = on end,
-		L["\"Clean Up Bags\" puts the marked items in the first slots of your bags; the game sorts all others behind them as usual. Not in combat and not while a merchant is open."])
+		L["\"Clean Up Bags\" puts the marked items in the first slots of your bags; the game sorts all others behind them as usual. Not in combat."])
 	first:SetPoint("TOPLEFT", page.top, "BOTTOMLEFT", -4, -10)
 	ns.unsellableFirstCheckbox = first   -- for tests
 	anchor = CreateFrame("Frame", nil, page.content)

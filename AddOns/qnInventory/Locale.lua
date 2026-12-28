@@ -39,7 +39,7 @@ L["Remove unsellable mark"] = "Markierung „unverkäuflich“ aufheben"
 L["Unsellable Items"] = "Unverkäufliche Items"
 L["Marked items cannot be sold: they are locked while a merchant is open. Alt-right-click an item in your bags or equipment to mark it or to remove the mark. A mark applies to all items of the same kind on all characters."] = "Markierte Items lassen sich nicht verkaufen: Sie sind gesperrt, solange ein Händler offen ist. Alt-Rechtsklick auf ein Item in deinen Taschen oder deiner Ausrüstung markiert es oder hebt die Markierung auf. Eine Markierung gilt für alle gleichen Items auf allen Charakteren."
 L["Unsellable items first when cleaning up bags"] = "Unverkäufliche Items beim Aufräumen der Taschen zuerst"
-L["\"Clean Up Bags\" puts the marked items in the first slots of your bags; the game sorts all others behind them as usual. Not in combat and not while a merchant is open."] = "\"Taschen aufräumen\" legt die markierten Items auf die ersten Plätze deiner Taschen; alle anderen sortiert das Spiel wie gewohnt dahinter. Nicht im Kampf und nicht, solange ein Händler offen ist."
+L["\"Clean Up Bags\" puts the marked items in the first slots of your bags; the game sorts all others behind them as usual. Not in combat."] = "\"Taschen aufräumen\" legt die markierten Items auf die ersten Plätze deiner Taschen; alle anderen sortiert das Spiel wie gewohnt dahinter. Nicht im Kampf."
 L["No items are marked as unsellable."] = "Keine Items sind als unverkäuflich markiert."
 L["Remove"] = "Entfernen"
 

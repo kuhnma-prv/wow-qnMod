@@ -485,6 +485,7 @@ QN_MACRO_CALLS = {}
 function HasAction() return false end
 function GetNumShapeshiftForms() return 0 end
 function PlaySound() end
+SOUNDKIT = SOUNDKIT or {}
 bit = bit or { band = function(a, b)
 	local r, v = 0, 1
 	while a > 0 and b > 0 do

@@ -1,7 +1,8 @@
 -- qnInventory: while the own sorting (UnsellableSort.lua) swaps the items, the open bags already show the
 -- final layout, so that it looks like one pass as with the game's sorting.
 -- An own button lies over every slot; Blizzard's button below is only made transparent (raw widget
--- method) and restored afterwards. The own buttons also keep clicks away from items on the move.
+-- method) and restored afterwards. The own buttons also keep clicks away from items on the move;
+-- at the merchant that is their only purpose while the game sorts (shield).
 
 local _, ns = ...
 
@@ -19,8 +20,10 @@ function ns.HideSortPreview()
 	wipe(hidden)
 end
 
--- layout[bag][slot] = { link, count } or false (empty); slots that are missing stay as they are
-function ns.ShowSortPreview(layout)
+-- layout[bag][slot] = { link, count } or false (empty); slots that are missing stay as they are.
+-- shield: the own buttons are invisible and Blizzard's stay visible; they only keep clicks away
+-- (merchant, while the game sorts unlocked items, UnsellableSort.lua)
+function ns.ShowSortPreview(layout, shield)
 	ns.HideSortPreview()
 	local n = 0
 	local function Cover(frame)
@@ -41,9 +44,12 @@ function ns.ShowSortPreview(layout)
 				cover:SetPoint("CENTER", button, "CENTER")
 				cover:SetFrameLevel(button:GetFrameLevel() + 5)
 				ns.SetItem(cover, entry or nil)
+				cover:SetAlpha(shield and 0 or 1)
 				cover:Show()
-				hidden[button] = button:GetAlpha()
-				button:SetAlpha(0)
+				if not shield then
+					hidden[button] = button:GetAlpha()
+					button:SetAlpha(0)
+				end
 			end
 		end
 	end

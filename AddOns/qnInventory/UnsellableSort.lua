@@ -8,8 +8,13 @@
 --   Correction (bag menu, other addons, or if the own sorting is not possible): the game sorts
 --     everything, the marked items swap to the front afterwards.
 -- Every cycle of the permutation is split into two rounds of swaps that do not overlap, so two rounds
--- are enough for any number of items. Bags excluded from cleanup are left alone. Not in combat and not
--- at a merchant (there the marked items are locked). Without marked items only the game sorts.
+-- are enough for any number of items. Bags excluded from cleanup are left alone. Not in combat.
+-- Without marked items only the game sorts.
+-- Merchant: the marked items are locked there (Unsellable.lua) and neither the game nor an addon can
+-- move locked items. While a sorting runs, the locks in the sorted bags are suspended
+-- (ns.SuspendLocks); own buttons over the slots keep clicks away meanwhile (SortPreview.lua: the
+-- final layout or an invisible shield), so that no marked item can be sold. If the game's sorting
+-- was started with locked items (bag menu), it is started again once they are unlocked.
 
 local _, ns = ...
 
@@ -19,15 +24,18 @@ local QUIET_MOVES = 0.2   -- the same for a round of our own moves
 local TIMEOUT = 20
 local MAX_ROUNDS = 15     -- normally two; more if the server refused swaps or for special bags
 local MAX_MERGES = 5      -- rounds of merging stacks
-local MERCHANT_MUTE = 2   -- seconds without the messages about locked items after a click at the merchant
 
 local EMPTY = ""
 -- Assigned item types of a bag: how the game distributes the items then is unknown
 local TYPE_FLAGS = { "ClassEquipment", "ClassConsumables", "ClassProfessionGoods", "ClassJunk", "ClassQuestItems", "ClassReagents", "ExpansionCurrent", "ExpansionLegacy" }
 
-local phase               -- nil (idle), "merge" and "own" (own sorting), "game" and "moves" (correction), "check"
+-- nil (idle), "merge" and "own" (own sorting), "game" and "moves" (correction), "check";
+-- merchant: "resort" (waits for the unlocked items, then the game sorts) and "plain" (waits for the
+-- game's sorting, without correction)
+local phase
 local ticker, target
 local lastChange, started, rounds = 0, 0, 0
+local sortingAgain = false   -- our own call of SortBags (phase "resort")
 
 ---------------------------------------------------------------------------
 -- Slots
@@ -69,6 +77,18 @@ local function Slots(all)
 		end
 	end
 	return list, busy
+end
+
+-- Bags whose locks are suspended while sorting: all that are sorted
+local function Sorted(bag)
+	return not Excluded(bag)
+end
+
+local function HasMarked(list)
+	for _, entry in ipairs(list) do
+		if entry.id and ns.IsUnsellable(entry.id) then return true end
+	end
+	return false
 end
 
 local function Fits(special, entry)
@@ -288,6 +308,19 @@ local function Preview(list)
 	ns.ShowSortPreview(layout)
 end
 
+-- Merchant, while the game sorts: invisible buttons over all sorted slots keep clicks away from the
+-- unlocked items
+local function Shield()
+	local list = Slots(true)
+	if not HasMarked(list) then return end
+	local layout = {}
+	for _, slot in ipairs(list) do
+		layout[slot.bag] = layout[slot.bag] or {}
+		layout[slot.bag][slot.slot] = false
+	end
+	ns.ShowSortPreview(layout, true)
+end
+
 local function Move(a, b)
 	-- from an empty slot nothing can be picked up; same item in different stack sizes: the larger stack
 	-- onto the smaller one fills it up, which has the same result as swapping
@@ -303,9 +336,11 @@ end
 -- Sequence
 ---------------------------------------------------------------------------
 
+-- Also locks the marked items again at the merchant
 local function Finish()
 	phase, target = nil, nil
 	ns.HideSortPreview()
+	ns.SuspendLocks(nil)
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
@@ -313,24 +348,24 @@ local function Finish()
 end
 
 local function Blocked()
-	return InCombatLockdown() or ns.IsMerchantOpen() or GetCursorInfo() ~= nil
+	return InCombatLockdown() or GetCursorInfo() ~= nil
 end
 
 local CheckResult
 
 local function Tick()
 	local now = GetTime()
-	if Blocked() or now - started > TIMEOUT then
+	if Blocked() or (phase == "check" and ns.IsMerchantOpen()) or now - started > TIMEOUT then
 		if phase == "check" then
 			ns.Print("sortcheck: stopped (combat, merchant, item on the cursor or item data not loaded)")   -- do not translate
 		end
 		Finish()
 		return
 	end
-	local quiet = (phase == "game" or phase == "check") and QUIET_GAME or QUIET_MOVES
+	local quiet = (phase == "game" or phase == "check" or phase == "plain") and QUIET_GAME or QUIET_MOVES
 	if now - lastChange < quiet then return end
-	local own = phase ~= "game" and phase ~= "moves"
-	local list, busy = Slots(own)
+	local own = phase == "merge" or phase == "own" or phase == "check"
+	local list, busy = Slots(phase ~= "game" and phase ~= "moves")
 	if busy then return end
 	if own and not AddData(list) then
 		-- the check waits until the client has loaded the item data
@@ -342,6 +377,17 @@ local function Tick()
 	if phase == "check" then
 		Finish()
 		CheckResult(list)
+		return
+	elseif phase == "plain" then
+		Finish()
+		return
+	elseif phase == "resort" then
+		-- the marked items are unlocked now: the game sorts
+		phase = ns.options.unsellableFirst and "game" or "plain"
+		lastChange = now
+		sortingAgain = true
+		C_Container.SortBags()
+		sortingAgain = false
 		return
 	elseif phase == "game" then
 		phase, target = "moves", TargetAfterGame(list)
@@ -366,16 +412,39 @@ end
 -- again while running: start over
 local function Start(newPhase)
 	ns.HideSortPreview()
+	ns.SuspendLocks(Sorted)
+	if ns.IsMerchantOpen() then
+		Shield()
+	end
 	phase, target = newPhase, nil
 	started, rounds = GetTime(), 0
 	lastChange = newPhase == "merge" and 0 or started   -- the own sorting begins at once
 	ticker = ticker or C_Timer.NewTicker(INTERVAL, Tick)
 end
 
+-- Merchant: true while marked items in the sorted bags are still locked (the game cannot sort then)
+local function LockedAtMerchant()
+	if not ns.IsMerchantOpen() then return false end
+	local list, busy = Slots(true)
+	return busy and HasMarked(list)
+end
+
 -- After every start of the game's sorting
 local function OnSortBags()
-	if phase == "check" or not ns.options.unsellableFirst or Blocked() then return end
-	Start("game")
+	if sortingAgain or phase == "check" or Blocked() then return end
+	if LockedAtMerchant() then
+		-- started with locked items (bag menu, other addons): again once they are unlocked
+		Start("resort")
+	elseif ns.options.unsellableFirst then
+		Start("game")
+	end
+end
+
+-- The merchant opens while a sorting runs: the items stay unlocked until it has finished
+local function OnMerchantShow()
+	if phase and phase ~= "merge" and phase ~= "own" then
+		Shield()
+	end
 end
 
 -- Slots with data if the own sorting is possible, otherwise nil: the game sorts
@@ -387,11 +456,7 @@ local function CanSortOwn()
 		end
 	end
 	local list = Slots(true)
-	local marked = false
-	for _, entry in ipairs(list) do
-		marked = marked or (entry.id ~= nil and ns.IsUnsellable(entry.id))
-	end
-	return marked and AddData(list) and list or nil
+	return HasMarked(list) and AddData(list) and list or nil
 end
 
 ---------------------------------------------------------------------------
@@ -412,7 +477,7 @@ function CheckResult(list)
 end
 
 function ns.SortCheck()
-	if Blocked() then
+	if Blocked() or ns.IsMerchantOpen() then
 		ns.Print("sortcheck: not in combat and not at a merchant")   -- do not translate
 		return
 	end
@@ -421,53 +486,27 @@ function ns.SortCheck()
 	C_Container.SortBags()
 end
 
----------------------------------------------------------------------------
--- Merchant: the marked items are locked there and the client reports every one of them while sorting
--- ("Item is locked."). Only these messages are hidden, all others are passed on.
----------------------------------------------------------------------------
-
-local LOCKED_TEXTS = { [ERR_ITEM_LOCKED] = true, [ERR_USE_LOCKED] = true }
-local muted = false   -- UIErrorsFrame does not receive the messages itself
-
-local function Unmute()
-	if muted then
-		muted = false
-		UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
-	end
-end
-
-local function BeforeClick()
-	if ns.IsMerchantOpen() and not muted and UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE") then
-		muted = true
-		UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
-		C_Timer.After(MERCHANT_MUTE, Unmute)
-	end
-end
-
-local function OnErrorMessage(_, messageType, message)
-	if muted and not LOCKED_TEXTS[ns.Plain(message, "")] then
-		UIErrorsFrame:TryDisplayMessage(messageType, message, RED_FONT_COLOR:GetRGB())
-	end
-end
-
 function ns.InitUnsellableSort()
 	ns.events.Register("BAG_UPDATE", function()
 		lastChange = GetTime()
 	end)
-	ns.events.Register("UI_ERROR_MESSAGE", OnErrorMessage)
+	ns.events.Register("MERCHANT_SHOW", OnMerchantShow)
 	hooksecurefunc(C_Container, "SortBags", OnSortBags)
 
 	-- The click has to be replaced: a hook could not keep the game from sorting. Blizzard's handler
 	-- only plays the sound and calls SortBags (both not protected).
 	local button = BagItemAutoSortButton
 	local blizzardClick = button:GetScript("OnClick")
-	button:HookScript("PreClick", BeforeClick)
 	button:SetScript("OnClick", function(...)
 		local list = CanSortOwn()
 		if list then
 			PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
 			Start("merge")
 			Preview(list)
+		elseif not Blocked() and LockedAtMerchant() then
+			-- the game sorts, but only once the marked items are unlocked
+			PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
+			Start("resort")
 		else
 			blizzardClick(...)
 		end

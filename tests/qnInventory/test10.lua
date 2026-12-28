@@ -133,7 +133,6 @@ local function Wait()
 end
 local function Click()
 	sorts, rounds, bad = 0, 0, 0
-	button:GetScript("PreClick")(button)
 	button:GetScript("OnClick")(button)
 	Wait()
 end
