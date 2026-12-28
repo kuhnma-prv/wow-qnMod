@@ -80,8 +80,11 @@ unsellable**. The same menu then offers **Remove unsellable mark**.
   really arrived there (a moment), the slots do not react to clicks. Reagents and ammunition
   still go into the reagent bag and the quiver. If you clean up through the bag menu or assigned an item
   type to a bag, the game sorts first and the marked items move to the front afterwards. Bags excluded from
-  cleanup stay untouched. In combat, while a merchant is open and if no marked item is in the bags, only the
-  game sorts. The bank is not affected.
+  cleanup stay untouched. In combat and if no marked item is in the bags, only the game sorts. The bank is
+  not affected.
+- Cleaning up also works while a merchant is open: for the moment of the sorting the marked items in the
+  sorted bags are unlocked (locked items cannot be moved) and locked again afterwards. Meanwhile the slots
+  of the bags do not react to clicks, so nothing can be sold by accident. Marked equipment stays locked.
 - A mark applies to all items of the same kind, on all characters of the account.
 - Only selling to merchants is prevented, not deleting, trading, mailing or auctioning.
 

@@ -28,6 +28,10 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 
 ### Fixed
 
+- **qnInventory 0.5.2:** "Clean Up Bags" works again while a merchant is open and an item marked as
+  unsellable is in the bags: the marked items are unlocked for the moment of the sorting (the bag slots do
+  not react to clicks meanwhile) and locked again afterwards.
+
 - **qnInventory 0.5.1:** using an item from your bags no longer fails with "qnInventory was blocked":
   the views (buttons of the bar, character dropdown, Titan plugin, `/qninv bags`) no longer open or
   close Blizzard's bags. While your bags are closed, the bags view shows their stored contents instead.

@@ -43,6 +43,7 @@ C_Container.GetBagSlotFlag = function(bag, flag) return flag == Enum.BagSlotFlag
 
 local MAX_STACK = 20
 local held, moved, rounds, lastRound = nil, 0, 0, nil
+local swapped = {}   -- [guid] = true: locked by a swap until the server confirms it
 local refuse = 0   -- number of swaps the server refuses
 C_Container.PickupContainerItem = function(bag, slot)
 	local key = bag .. ":" .. slot
@@ -64,6 +65,7 @@ C_Container.PickupContainerItem = function(bag, slot)
 		QN_ITEMS_AT[held], QN_ITEMS_AT[key] = it, src
 	end
 	QN_LOCKS[it.guid], QN_LOCKS[src.guid] = true, true
+	swapped[it.guid], swapped[src.guid] = true, true
 	held = nil
 	moved = moved + 1
 	if lastRound ~= GetTime() then rounds, lastRound = rounds + 1, GetTime() end
@@ -106,20 +108,19 @@ FireEvent("PLAYER_LOGIN")
 FireEvent("PLAYER_ENTERING_WORLD", true, false)
 Check(inv.options.unsellableFirst == true, "option on by default for existing data")
 
-local merchant = false
 local function Wait(n)
 	for _ = 1, n or 40 do
 		AdvanceTime(0.1)
 		RunTickers()
-		-- the server confirms the swaps
+		-- the server confirms the swaps (the locks of the merchant stay)
 		AdvanceTime(0.01)
-		if not merchant then wipe(QN_LOCKS) end
+		for g in pairs(swapped) do QN_LOCKS[g] = nil end
+		wipe(swapped)
 	end
 	RunTimers()
 end
 local function Click()
 	sorts, moved, rounds = 0, 0, 0
-	button:GetScript("PreClick")(button)
 	button:GetScript("OnClick")(button)
 	Wait()
 end
@@ -195,17 +196,57 @@ Click()
 Check(moved == 0 and Order(3) == "100 200 300", "nothing marked: only the game sorts")
 Check(#ERRORS == 0, "no messages")
 
--- merchant: nothing is moved, the messages about locked items are hidden for a moment
+-- merchant (0.5.2): the marked items are locked there; they are unlocked while sorting and locked
+-- again afterwards
+local function Locked()
+	local t = {}
+	for i = 1, 20 do
+		local it = QN_ITEMS_AT[Key(i)]
+		if it and QN_LOCKS[it.guid] then t[#t + 1] = it.id end
+	end
+	table.sort(t)
+	return table.concat(t, " ")
+end
+local function FillAtMerchant(...)
+	Fill(...)
+	FireEvent("BAG_UPDATE_DELAYED")
+	RunTimers()
+	Check(Locked() == "500 900", "merchant: marked items locked: " .. Locked())
+end
 Fill(300, 900, 100, 500, 200)
-merchant = true
 FireEvent("MERCHANT_SHOW")
+Check(Locked() == "500 900", "merchant: marked items locked on opening: " .. Locked())
 Click()
-Check(moved == 0, "merchant: nothing moved")
-Check(table.concat(ERRORS, ",") == "other", "merchant: only the other message is shown, once: " .. table.concat(ERRORS, ","))
-FireEvent("UI_ERROR_MESSAGE", 1, ERR_USE_LOCKED)
-Check(#ERRORS == 2, "merchant: message shown again afterwards")
+Check(Order(6) == "500 900 100 200 300 -", "merchant: marked items first: " .. Order(6))
+Check(sorts == 1, "merchant: the game sorts once, after the items were unlocked: " .. sorts)
+Check(Locked() == "500 900", "merchant: locked again afterwards: " .. Locked())
+Check(#ERRORS == 0, "merchant: no messages about locked items: " .. table.concat(ERRORS, ","))
+
+-- bag menu at the merchant: the game has started with locked items, it sorts again
+FillAtMerchant(300, 900, 100, 500, 200)
+sorts, moved = 0, 0
+C_Container.SortBags()
+Wait()
+Check(Order(6) == "500 900 100 200 300 -", "merchant, bag menu: marked items first: " .. Order(6))
+Check(sorts == 2, "merchant, bag menu: the game sorts again once the items are unlocked: " .. sorts)
+Check(Locked() == "500 900", "merchant, bag menu: locked again afterwards: " .. Locked())
+wipe(ERRORS)
+
+-- option off at the merchant: only the game sorts, but it needs the unlocked items too
+inv.options.unsellableFirst = false
+FillAtMerchant(300, 900, 100, 500, 200)
+Click()
+Check(sorts == 1 and moved == 0 and Order(5) == "100 200 300 500 900", "merchant, option off: only the game sorts: " .. Order(5))
+Check(Locked() == "500 900", "merchant, option off: locked again afterwards: " .. Locked())
+inv.options.unsellableFirst = true
+
+-- nothing marked in the bags at the merchant: as everywhere
+Fill(300, 100, 200)
+Click()
+Check(sorts == 1 and moved == 0 and Order(3) == "100 200 300", "merchant, nothing marked: only the game sorts")
+Check(#ERRORS == 0, "merchant: no messages")
 FireEvent("MERCHANT_CLOSED")
-merchant = false
+Check(Locked() == "", "merchant closed: nothing locked")
 
 -- combat begins while sorting: stops
 Fill(300, 900, 100, 500, 200)

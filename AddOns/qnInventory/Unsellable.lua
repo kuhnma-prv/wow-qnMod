@@ -4,7 +4,8 @@
 --     (qnInventoryDB.unsellable).
 --   * Protection: while a merchant is open, marked items are locked with C_Item.LockItem, as Blizzard
 --     does with items in the auction house. The client then refuses to sell or pick them up
---     (confirmed in game). Nothing of Blizzard's click handling is replaced (taint).
+--     (confirmed in game). Nothing of Blizzard's click handling is replaced (taint). While the bags
+--     are being sorted the locks in the bags are suspended (ns.SuspendLocks): locked items cannot be moved.
 --   * "Sell all junk" runs entirely in the client; it is cancelled if it would include a marked item.
 -- Options page with the list of marked items: UnsellablePage.lua; sign on the items: UnsellableSign.lua;
 -- sorting: UnsellableSort.lua
@@ -14,6 +15,7 @@ local L = ns.L
 
 local merchantOpen = false
 local locked = {}   -- [item GUID] = true: locked by this file
+local unlocked      -- function(bag): true = the items of this bag stay unlocked for now (ns.SuspendLocks)
 
 function ns.IsUnsellable(itemID)
 	return itemID ~= nil and ns.unsellable[itemID] == true
@@ -23,16 +25,16 @@ end
 -- Locking
 ---------------------------------------------------------------------------
 
--- Calls fn(location) for every item in the bags and in the equipment
+-- Calls fn(location, bag) for every item in the bags and in the equipment (bag = nil)
 local function ForEachItem(fn)
-	local function Visit(location)
+	local function Visit(location, bag)
 		if C_Item.DoesItemExist(location) then
-			fn(location)
+			fn(location, bag)
 		end
 	end
 	for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			Visit(ItemLocation:CreateFromBagAndSlot(bag, slot))
+			Visit(ItemLocation:CreateFromBagAndSlot(bag, slot), bag)
 		end
 	end
 	for slot = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
@@ -42,11 +44,13 @@ end
 
 -- Locks the marked items while a merchant is open and releases all others locked here.
 -- Items that are already locked (e.g. on the cursor) are left alone; ITEM_UNLOCKED follows.
+-- Bags that are being sorted stay unlocked meanwhile (ns.SuspendLocks), the equipment never.
 local function Sync()
 	if not merchantOpen and not next(locked) then return end
-	ForEachItem(function(location)
+	ForEachItem(function(location, bag)
 		local guid = C_Item.GetItemGUID(location)
-		if merchantOpen and ns.IsUnsellable(C_Item.GetItemID(location)) then
+		local free = bag ~= nil and unlocked ~= nil and unlocked(bag)
+		if merchantOpen and not free and ns.IsUnsellable(C_Item.GetItemID(location)) then
 			if not C_Item.IsLocked(location) then
 				C_Item.LockItem(location)
 				locked[guid] = true
@@ -80,6 +84,14 @@ function ns.IsMerchantOpen()
 	return merchantOpen
 end
 
+-- Sorting (UnsellableSort.lua): neither the game nor an addon can move locked items. While it runs,
+-- the marked items in the bags with filter(bag) = true are not locked; nil locks them again.
+function ns.SuspendLocks(filter)
+	if unlocked == filter then return end
+	unlocked = filter
+	Sync()
+end
+
 function ns.SetUnsellable(itemID, on)
 	ns.unsellable[itemID] = on and true or nil
 	Sync()
@@ -96,9 +108,9 @@ local function ItemText(itemID)
 end
 ns.ItemText = ItemText
 
--- After an attempt to sell or pick up a marked item at the merchant
+-- After an attempt to sell or pick up a marked item at the merchant (not for the moves of the sorting)
 local function Explain(itemID)
-	if merchantOpen and ns.IsUnsellable(itemID) then
+	if merchantOpen and not unlocked and ns.IsUnsellable(itemID) then
 		UIErrorsFrame:AddExternalErrorMessage(L["%s is marked as unsellable."]:format(ItemText(itemID)))
 	end
 end
