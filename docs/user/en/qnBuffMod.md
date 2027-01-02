@@ -196,6 +196,8 @@ Debuff colors: purple = curse, brown = disease, blue = magic, green = poison, re
   players**. Default: **With other players**.
 - **Non-expiring buffs** – **Before other buffs**, **After other buffs**, **With other buffs**,
   **Hide** or **Shown only**. Default: **With other buffs**.
+  To keep them at the very top: choose **Before other buffs** and set **Grouping order** to
+  *Non-expiring > Filters > Own* (otherwise they are only first within their group).
 - **Group 1** … **Group 5** – which auras the window shows and in which order: **None**,
   **Debuffs**, **Cancelable buffs**, **Uncancelable buffs**, **All buffs**, **Weapon enchants**.
   Default: Debuffs, Weapon enchants, Cancelable buffs, Uncancelable buffs, None. Each type can be
