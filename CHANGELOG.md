@@ -23,10 +23,15 @@ Categories: **Added** (new features), **Changed** (changes to existing behavior)
 
 ### Changed
 
+- **qnInventory 0.6.0:** "Clean Up Bags" with items marked as unsellable puts junk (gray items) at the end,
+  from the last slot of the last bag backwards, as the game does.
 - **qnUnitFrames 0.4.1:** for hunters the range icon at the target and focus frame always shows Aimed Shot
   in ranged range, instead of whichever shot came first in the spellbook.
 
 ### Fixed
+
+- **qnBuffMod 0.1.4:** non-expiring buffs that are grouped before all others now also stay above weapon
+  enchants.
 
 - **qnInventory 0.5.2:** "Clean Up Bags" works again while a merchant is open and an item marked as
   unsellable is in the bags: the marked items are unlocked for the moment of the sorting (the bag slots do

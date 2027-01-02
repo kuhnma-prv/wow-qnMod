@@ -216,6 +216,9 @@ rot = andere (z. B. körperlich).
   **Zusammen mit denen anderer Spieler**. Standard: **Zusammen mit denen anderer Spieler**.
 - **Zauber ohne Ablaufzeit** – **Vor den anderen**, **Nach den anderen**, **Zusammen mit den
   anderen**, **Ausblenden** oder **Nur diese anzeigen**. Standard: **Zusammen mit den anderen**.
+  Damit sie immer ganz oben stehen: **Vor den anderen** wählen und die **Reihenfolge der
+  Gruppierungen** auf *Nicht ablaufende > Filter > Eigene* stellen (sonst stehen sie nur innerhalb
+  ihrer Gruppe vorn).
 - **Gruppe 1** … **Gruppe 5** – welche Auren das Fenster zeigt und in welcher Reihenfolge:
   **Keine**, **Schwächungszauber**, **Aufhebbare Stärkungszauber**, **Nicht aufhebbare
   Stärkungszauber**, **Alle Stärkungszauber**, **Waffenverzauberungen**. Standard:

@@ -2,9 +2,9 @@
 -- The game sorts in the client (C_Container.SortBags) without a setting for the order, and with locked
 -- items it does not sort reliably (seen in game). Two ways:
 --   Own sorting (Blizzard's button): the final layout is calculated from the game's order
---     (SortOrder.lua, marked items first), partial stacks are merged, then the items swap to their
---     final slots. An addon can only swap single items and some need a stop on the way; the bags
---     therefore show the final layout from the start (SortPreview.lua).
+--     (SortOrder.lua, marked items first, junk from the last slot backwards), partial stacks are
+--     merged, then the items swap to their final slots. An addon can only swap single items and some
+--     need a stop on the way; the bags therefore show the final layout from the start (SortPreview.lua).
 --   Correction (bag menu, other addons, or if the own sorting is not possible): the game sorts
 --     everything, the marked items swap to the front afterwards.
 -- Every cycle of the permutation is split into two rounds of swaps that do not overlap, so two rounds
@@ -133,36 +133,48 @@ local function TargetAfterGame(list)
 end
 
 -- Own sorting (entries with data): special bags take the first items that fit, the normal bags the
--- rest without gaps. Second return: the same with the entries instead of the keys (nil = empty)
+-- rest without gaps, junk from the last slot backwards (marked junk counts as marked). Second return:
+-- the same with the entries instead of the keys (nil = empty)
 local function TargetOwn(list, ignoreMarks)
 	local items = {}
 	for _, entry in ipairs(list) do
 		if entry.id then
 			entry.marked = not ignoreMarks and ns.IsUnsellable(entry.id)
+			entry.junk = entry.data.junk and not entry.marked
 			items[#items + 1] = entry
 		end
 	end
 	table.sort(items, function(a, b)
 		if a.marked ~= b.marked then return a.marked end
+		if a.junk ~= b.junk then return b.junk end
 		return ns.SortsBefore(a, b)
 	end)
 	local wanted, entries = {}, {}
-	local function Fill(special)
-		for i, slot in ipairs(list) do
-			if (slot.special ~= nil) == special then
-				wanted[i] = EMPTY
-				for n, entry in ipairs(items) do
-					if Fits(slot.special, entry) then
-						wanted[i], entries[i] = entry.key, entry
-						table.remove(items, n)
-						break
-					end
+	local normal = {}   -- indices of the slots in normal bags
+	for i, slot in ipairs(list) do
+		wanted[i] = EMPTY
+		if slot.special then
+			for n, entry in ipairs(items) do
+				if Fits(slot.special, entry) then
+					wanted[i], entries[i] = entry.key, entry
+					table.remove(items, n)
+					break
 				end
 			end
+		else
+			normal[#normal + 1] = i
 		end
 	end
-	Fill(true)
-	Fill(false)
+	local first, last = 1, #normal
+	for _, entry in ipairs(items) do
+		local i
+		if entry.junk then
+			i, last = normal[last], last - 1
+		else
+			i, first = normal[first], first + 1
+		end
+		wanted[i], entries[i] = entry.key, entry
+	end
 	return wanted, entries
 end
 

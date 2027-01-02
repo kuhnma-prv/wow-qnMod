@@ -7,14 +7,16 @@
 --     weapons and armor: inventory type ascending, item level, quality (only few examples)
 --     all others:        item level, quality
 --   (price, level and quality descending), then item ID descending, larger stacks first.
+--   Junk (poor quality) is kept apart: it fills the bags from the last slot backwards as in the
+--   game's sorting (the order of the junk items among themselves is not verified).
 
 local _, ns = ...
 
 local HEARTHSTONE = 6948
 local CLASS = Enum.ItemClass
 
--- Sort data of an item: { rank..., } with the additional fields reagent and maxStack; nil: the client
--- has not loaded the item data yet
+-- Sort data of an item: { rank..., } with the additional fields reagent, maxStack and junk; nil: the
+-- client has not loaded the item data yet
 local cache = {}   -- [link] = data
 
 function ns.SortData(id, link)
@@ -35,6 +37,7 @@ function ns.SortData(id, link)
 	end
 	data[5] = -id
 	data.reagent, data.maxStack = reagent, maxStack
+	data.junk = quality == Enum.ItemQuality.Poor
 	cache[link] = data
 	return data
 end

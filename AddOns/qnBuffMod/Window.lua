@@ -585,6 +585,18 @@ local function Before(a, b)
 	return seq[a] < seq[b]
 end
 
+-- true if the grouping puts the non-expiring auras of all window slots before the others
+local function PermanentFirst(o)
+	if o.separateZero ~= E.zero.FIRST then
+		return false
+	end
+	for _, c in ipairs(ns.GROUP_ORDER[o.groupByPriority]) do
+		if c ~= "E" then
+			return c == "N"
+		end
+	end
+end
+
 -- Entries of the window in display order (without the maxWraps limit); fills self.items
 function Window:CollectItems()
 	local o = self.o
@@ -625,13 +637,15 @@ function Window:CollectItems()
 	table.sort(items, Before)
 	sortO = nil
 
-	-- weapon enchants as a block before the first group after the weapon slot (player only)
+	-- weapon enchants as a block before the first group after the weapon slot (player only); they
+	-- expire, so non-expiring auras that come first stay above them
 	if weaponSlot and unit == "player" then
 		local weapons = ns.Weapons.List()
 		if #weapons > 0 then
 			local at = #items + 1
+			local skip = PermanentFirst(o)
 			for i, rec in ipairs(items) do
-				if slotOf[rec] > weaponSlot then
+				if slotOf[rec] > weaponSlot and not (skip and ExpiryKey(rec) == HUGE) then
 					at = i
 					break
 				end
